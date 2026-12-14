@@ -6,7 +6,7 @@ export default function Welcome() {
     const navigate = useNavigate();
 
     return (
-        <div className="relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-y-auto px-4 py-8 sm:gap-6 sm:px-8">
+        <div className="relative flex min-h-dvh overflow-hidden flex-col items-center justify-center gap-4 overflow-y-auto px-4 py-8 sm:gap-6 sm:px-8">
             {/* Background dengan blur */}
             <div className="absolute inset-0 z-0">
                 <img
