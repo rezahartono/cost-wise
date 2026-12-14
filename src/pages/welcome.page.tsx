@@ -6,7 +6,7 @@ export default function Welcome() {
     const navigate = useNavigate();
 
     return (
-        <div className="relative flex flex-col h-full grow items-center justify-center gap-6 overflow-hidden px-8">
+        <div className="relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-y-auto px-4 py-8 sm:gap-6 sm:px-8">
             {/* Background dengan blur */}
             <div className="absolute inset-0 z-0">
                 <img
@@ -24,7 +24,7 @@ export default function Welcome() {
                     <div className="w-20 h-20 rounded-full bg-linear-to-br from-yellow-100 to-orange-100 flex items-center justify-center shadow-md ring-4 ring-white/80">
                         <span className="text-4xl">👋</span>
                     </div>
-                    <span className="text-3xl font-extrabold tracking-tight text-slate-800 text-center">
+                    <span className="text-2xl font-extrabold tracking-tight text-slate-800 text-center sm:text-3xl">
                         Selamat Datang di Cost Wise
                     </span>
                 </div>

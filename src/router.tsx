@@ -15,6 +15,14 @@ export const router = createBrowserRouter([
                 Component: React.lazy(() => import("./pages/dashboard.page")),
             },
             {
+                path: "/products",
+                Component: React.lazy(() => import("./pages/products.page")),
+            },
+            {
+                path: "/products/:id",
+                Component: React.lazy(() => import("./pages/product-detail.page")),
+            },
+            {
                 path: "/welcome",
                 Component: React.lazy(() => import("./pages/welcome.page")),
             },

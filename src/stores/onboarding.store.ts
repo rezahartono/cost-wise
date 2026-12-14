@@ -4,9 +4,11 @@ interface OnboardingState {
   steps: { id: string; title: string }[];
   currentStep: number;
   totalSteps: number;
+  productId: number | null;
   nextStep: () => void;
   prevStep: () => void;
   goToStep: (step: number) => void;
+  setProductId: (id: number) => void;
   reset: () => void;
 }
 
@@ -22,6 +24,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   steps: onboardingSteps,
   currentStep: 1,
   totalSteps: onboardingSteps.length,
+  productId: null,
 
   nextStep: () =>
     set((state) => ({
@@ -38,5 +41,6 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       currentStep: Math.max(1, Math.min(step, onboardingSteps.length)),
     }),
 
-  reset: () => set({ currentStep: 1 }),
+  setProductId: (id: number) => set({ productId: id }),
+  reset: () => set({ currentStep: 1, productId: null }),
 }));

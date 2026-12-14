@@ -1,6 +1,19 @@
-import { useOnboardingStore } from "@/stores/onboarding.store";
-import HeroBg from "../assets/hero.jpg";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import {
+    Check,
+    CheckIcon,
+    CirclePile,
+    Goal,
+    HandCoins,
+    LoaderCircleIcon,
+    ReceiptText,
+    ScanBarcode,
+} from "lucide-react";
+import HeroBg from "../assets/hero.jpg";
+import { useOnboardingStore } from "@/stores/onboarding.store";
+import { useProductStore } from "@/stores/product.store";
+import { useCostingStore } from "@/stores/costing.store";
 import {
     Stepper,
     StepperContent,
@@ -12,133 +25,320 @@ import {
     StepperTitle,
     StepperTrigger,
 } from "@/components/reui/stepper";
-import { Check, CheckIcon, CirclePile, Goal, HandCoins, LoaderCircleIcon, ReceiptText, ScanBarcode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
+const inputClass =
+    "w-full rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
+
+const formatCurrency = (value: number) =>
+    new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+    }).format(value);
+
 export default function Onboarding() {
     const navigate = useNavigate();
-    const { steps, currentStep, nextStep, prevStep, goToStep } =
-        useOnboardingStore();
-    const isLast = currentStep === steps.length;
+    const {
+        steps,
+        currentStep,
+        productId,
+        nextStep,
+        prevStep,
+        goToStep,
+        setProductId,
+    } = useOnboardingStore();
+    const addProduct = useProductStore((state) => state.addProduct);
+    const products = useProductStore((state) => state.products);
+    const fetchProducts = useProductStore((state) => state.fetchProducts);
+    const {
+        materials,
+        recipes,
+        additionalCosts,
+        fetchAll,
+        addMaterial,
+        addRecipe,
+        addAdditionalCost,
+    } = useCostingStore();
 
-    const handleNext = () => {
-        if (isLast) {
-            navigate("/dashboard");
-        } else {
-            nextStep();
+    const [productDraft, setProductDraft] = useState({
+        name: "",
+        satuan: "pcs",
+        outputQuantity: "1",
+    });
+    const [materialDraft, setMaterialDraft] = useState({
+        name: "",
+        unit: "gram",
+        pricePerUnit: "",
+    });
+    const [selectedMaterialId, setSelectedMaterialId] = useState<number | null>(null);
+    const [recipeQuantity, setRecipeQuantity] = useState("1");
+    const [additionalCostDraft, setAdditionalCostDraft] = useState({
+        name: "",
+        amount: "",
+    });
+    const [error, setError] = useState("");
+    const [isSaving, setIsSaving] = useState(false);
+
+    useEffect(() => {
+        void fetchProducts();
+        void fetchAll();
+    }, [fetchAll, fetchProducts]);
+
+    useEffect(() => {
+        if (!selectedMaterialId && materials.length > 0) {
+            setSelectedMaterialId(materials[0].id);
+        }
+    }, [materials, selectedMaterialId]);
+
+    const currentProduct = products.find((product) => product.id === productId);
+    const currentRecipes = recipes.filter((recipe) => recipe.productId === productId);
+    const currentCosts = additionalCosts.filter((cost) => cost.productId === productId);
+    const materialCost = useMemo(
+        () =>
+            currentRecipes.reduce((total, recipe) => {
+                const material = materials.find((item) => item.id === recipe.materialId);
+                return total + (material?.pricePerUnit ?? 0) * recipe.quantity;
+            }, 0),
+        [currentRecipes, materials],
+    );
+    const additionalCost = currentCosts.reduce((total, cost) => total + cost.amount, 0);
+    const hpp = currentProduct?.outputQuantity
+        ? (materialCost + additionalCost) / currentProduct.outputQuantity
+        : 0;
+    const isLast = currentStep === steps.length;
+    const canProceed =
+        currentStep === 1
+            ? productId !== null ||
+            (productDraft.name.trim().length > 0 &&
+                Number(productDraft.outputQuantity) > 0)
+            : currentStep === 2
+                ? materials.length > 0
+                : currentStep === 3
+                    ? currentRecipes.length > 0
+                    : true;
+
+    const handleValueChange = (step: number) => {
+        if (step <= currentStep) {
+            goToStep(step);
         }
     };
 
+    const handleNext = async () => {
+        if (!canProceed) return;
+        setError("");
+
+        if (currentStep === 1) {
+            if (productId !== null) {
+                nextStep();
+                return;
+            }
+            if (!productDraft.name.trim() || Number(productDraft.outputQuantity) <= 0) {
+                setError("Nama produk dan jumlah hasil produksi wajib diisi.");
+                return;
+            }
+            setIsSaving(true);
+            const id = Date.now();
+            await addProduct({
+                id,
+                name: productDraft.name.trim(),
+                satuan: productDraft.satuan.trim() || "pcs",
+                outputQuantity: Number(productDraft.outputQuantity),
+            });
+            setProductId(id);
+            setIsSaving(false);
+            nextStep();
+            return;
+        }
+
+        if (currentStep === 2) {
+            if (materials.length === 0) {
+                setError("Tambahkan minimal satu bahan baku.");
+                return;
+            }
+            nextStep();
+            return;
+        }
+
+        if (currentStep === 3) {
+            if (currentRecipes.length === 0) {
+                setError("Tambahkan minimal satu bahan ke resep.");
+                return;
+            }
+            nextStep();
+            return;
+        }
+
+        if (currentStep === 4) {
+            nextStep();
+            return;
+        }
+
+        navigate("/dashboard");
+    };
+
+    const handleAddMaterial = async () => {
+        setError("");
+        if (!materialDraft.name.trim() || Number(materialDraft.pricePerUnit) <= 0) {
+            setError("Nama bahan dan harga per unit wajib diisi.");
+            return;
+        }
+        setIsSaving(true);
+        await addMaterial({
+            id: Date.now(),
+            name: materialDraft.name.trim(),
+            unit: materialDraft.unit.trim() || "unit",
+            pricePerUnit: Number(materialDraft.pricePerUnit),
+        });
+        setMaterialDraft({ name: "", unit: "gram", pricePerUnit: "" });
+        setIsSaving(false);
+    };
+
+    const handleAddRecipe = async () => {
+        setError("");
+        if (productId === null || selectedMaterialId === null || Number(recipeQuantity) <= 0) {
+            setError("Pilih bahan dan masukkan jumlah yang digunakan.");
+            return;
+        }
+        setIsSaving(true);
+        await addRecipe({
+            id: Date.now(),
+            productId,
+            materialId: selectedMaterialId,
+            quantity: Number(recipeQuantity),
+        });
+        setRecipeQuantity("1");
+        setIsSaving(false);
+    };
+
+    const handleAddAdditionalCost = async () => {
+        setError("");
+        if (productId === null || !additionalCostDraft.name.trim() || Number(additionalCostDraft.amount) <= 0) {
+            setError("Nama biaya dan jumlah wajib diisi.");
+            return;
+        }
+        setIsSaving(true);
+        await addAdditionalCost({
+            id: Date.now(),
+            productId,
+            name: additionalCostDraft.name.trim(),
+            amount: Number(additionalCostDraft.amount),
+        });
+        setAdditionalCostDraft({ name: "", amount: "" });
+        setIsSaving(false);
+    };
+
+    const stepIcon = (id: string) => {
+        const iconClass = "size-5 shrink-0";
+        if (id === "add_product") return <ScanBarcode className={iconClass} />;
+        if (id === "add_materials") return <CirclePile className={`${iconClass} scale-150`} />;
+        if (id === "add_recipes") return <ReceiptText className={`${iconClass} scale-110`} />;
+        if (id === "add_additional_costs") return <HandCoins className={`${iconClass} scale-110`} />;
+        return <Goal className={`${iconClass} scale-110`} />;
+    };
+
     return (
-        <div className="relative flex flex-col h-full grow items-center justify-between overflow-hidden">
-            {/* Background */}
+        <div className="relative flex min-h-dvh items-start justify-center overflow-x-hidden px-3 py-4 sm:items-center sm:px-4 sm:py-8">
             <div className="absolute inset-0 z-0">
-                <img
-                    src={HeroBg}
-                    alt="UMKM Background"
-                    className="w-full h-full object-cover blur-sm scale-110"
-                />
-                <div className="absolute inset-0 bg-linear-to-b from-slate-50/80 via-white/70 to-blue-50/80 backdrop-blur-sm" />
+                <img src={HeroBg} alt="UMKM Background" className="h-full w-full scale-110 object-cover blur-sm" />
+                <div className="absolute inset-0 bg-linear-to-b from-slate-50/90 via-white/80 to-blue-50/90 backdrop-blur-sm" />
             </div>
 
-            {/* Konten */}
-            <div className="relative z-10 flex flex-col items-center w-full max-w-sm mx-auto px-6 pt-12 pb-6 flex-1">
+            <div className="relative z-10 w-full max-w-4xl rounded-2xl border border-white/70 bg-white/75 p-4 shadow-xl shadow-slate-900/10 backdrop-blur-md sm:p-8">
                 <Stepper
                     value={currentStep}
-                    onValueChange={goToStep}
+                    onValueChange={handleValueChange}
                     indicators={{
                         completed: <CheckIcon className="size-3.5" />,
                         loading: <LoaderCircleIcon className="size-3.5 animate-spin" />,
                     }}
-                    className="w-full max-w-xl space-y-8"
+                    className="w-full space-y-8"
                 >
-                    <StepperNav className="gap-3 *:flex-1 *:items-start">
+                    <StepperNav className="grid w-full grid-cols-5 gap-1 sm:gap-2">
                         {steps.map((step, index) => {
                             const stepNum = index + 1;
                             return (
-                                <StepperItem
-                                    key={step.id}
-                                    step={stepNum}
-                                    className="relative flex-1 items-start"
-                                >
-                                    <StepperTrigger
-                                        className="flex grow flex-col items-start justify-center gap-2.5"
-                                        asChild
-                                    >
-                                        <StepperIndicator className="data-[state=inactive]:border-border data-[state=inactive]:text-muted-foreground data-[state=completed]:bg-emerald-500 size-10 border-2 data-[state=completed]:text-white data-[state=inactive]:bg-transparent">
-                                            {currentStep > stepNum ? (
-                                                <Check className="size-4" />
-                                            ) : step.id === "add_product" ? (
-                                                <ScanBarcode className="size-4" />
-                                            ) : step.id === "add_materials" ? (
-                                                <CirclePile className="size-4" />
-                                            ) : step.id === "add_recipes" ? (
-                                                <ReceiptText className="size-4" />
-                                            ) : step.id === "add_additional_costs" ? (
-                                                <HandCoins className="size-4" />
-                                            ) : step.id === "finish" ? (
-                                                <Goal className="size-4" />
-                                            ) : null}
+                                <StepperItem key={step.id} step={stepNum} className="relative min-w-0">
+                                    <StepperTrigger className="w-full flex-col items-center gap-2" asChild>
+                                        <StepperIndicator className="size-10 shrink-0 -translate-x-1 border-2 data-[state=completed]:bg-emerald-500 data-[state=completed]:text-white data-[state=inactive]:border-slate-200 data-[state=inactive]:bg-white data-[state=inactive]:text-slate-400">
+                                            {currentStep > stepNum ? <Check className="size-5 shrink-0" /> : stepIcon(step.id)}
                                         </StepperIndicator>
-                                        <div className="flex flex-col items-start gap-1">
-                                            <StepperTitle className="text-nowrap group-data-[state=inactive]/step:text-muted-foreground text-start text-sm font-semibold">
-                                                {step.title}
-                                            </StepperTitle>
-                                            <div>
-                                                <Badge className="hidden group-data-[state=active]/step:inline-flex bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                                                    In Progress
-                                                </Badge>
-                                                <Badge className="hidden group-data-[state=completed]/step:inline-flex bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300">
-                                                    Completed
-                                                </Badge>
-                                                <Badge
-                                                    variant="secondary"
-                                                    className="text-muted-foreground hidden group-data-[state=inactive]/step:inline-flex"
-                                                >
-                                                    Pending
-                                                </Badge>
-                                            </div>
-                                        </div>
+                                        <StepperTitle className="min-h-10 w-full break-words text-center text-[9px] leading-tight text-slate-600 sm:min-h-8 sm:text-xs">
+                                            {step.title}
+                                        </StepperTitle>
                                     </StepperTrigger>
                                     {index < steps.length - 1 && (
-                                        <StepperSeparator className="group-data-[state=completed]/step:bg-success bg-red-400 absolute inset-x-0 inset-s-10 top-4 m-0 group-data-[orientation=horizontal]/stepper-nav:w-[calc(100%-2rem)] group-data-[orientation=horizontal]/stepper-nav:flex-none" />
+                                        <StepperSeparator className="absolute left-1/2 right-[calc(-50%+1rem)] top-4 h-px bg-slate-200 group-data-[state=completed]/step:bg-emerald-400" />
                                     )}
                                 </StepperItem>
                             );
                         })}
                     </StepperNav>
 
-                    <StepperPanel className="text-sm">
-                        {steps.map((step, index) => (
-                            <StepperContent
-                                key={step.id}
-                                value={index + 1}
-                                className="flex items-center justify-center py-8"
-                            >
-                                <div className="flex flex-col items-center gap-4 text-center">
-                                    <Badge className="text-xs font-semibold tracking-widest uppercase">
-                                        Langkah {index + 1} dari {steps.length}
-                                    </Badge>
-                                    <h3 className="text-xl font-bold text-slate-800">
-                                        {step.title}
-                                    </h3>
+                    <StepperPanel>
+                        <StepperContent value={1} className="py-4">
+                            <div className="mx-auto max-w-md space-y-4">
+                                <div className="text-center">
+                                    <Badge>Langkah 1 dari 5</Badge>
+                                    <h2 className="mt-3 text-xl font-bold text-slate-800">Buat Produk</h2>
+                                    <p className="mt-1 text-sm text-slate-500">Masukkan nama produk dan jumlah hasil produksi.</p>
                                 </div>
-                            </StepperContent>
-                        ))}
+                                <label className="block text-sm font-medium text-slate-700">Nama Produk<input className={inputClass} value={productDraft.name} onChange={(event) => setProductDraft({ ...productDraft, name: event.target.value })} placeholder="Contoh: Kue Brownies" /></label>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <label className="block text-sm font-medium text-slate-700">Satuan<input className={inputClass} value={productDraft.satuan} onChange={(event) => setProductDraft({ ...productDraft, satuan: event.target.value })} /></label>
+                                    <label className="block text-sm font-medium text-slate-700">Jumlah Hasil<input type="number" min="1" className={inputClass} value={productDraft.outputQuantity} onChange={(event) => setProductDraft({ ...productDraft, outputQuantity: event.target.value })} /></label>
+                                </div>
+                            </div>
+                        </StepperContent>
+
+                        <StepperContent value={2} className="py-4">
+                            <div className="mx-auto max-w-lg space-y-4">
+                                <div className="text-center"><Badge>Langkah 2 dari 5</Badge><h2 className="mt-3 text-xl font-bold text-slate-800">Tambah Bahan Baku</h2></div>
+                                <div className="grid gap-3 sm:grid-cols-3">
+                                    <input className={inputClass} value={materialDraft.name} onChange={(event) => setMaterialDraft({ ...materialDraft, name: event.target.value })} placeholder="Nama bahan" />
+                                    <input className={inputClass} value={materialDraft.unit} onChange={(event) => setMaterialDraft({ ...materialDraft, unit: event.target.value })} placeholder="Satuan" />
+                                    <input type="number" min="0" className={inputClass} value={materialDraft.pricePerUnit} onChange={(event) => setMaterialDraft({ ...materialDraft, pricePerUnit: event.target.value })} placeholder="Harga per unit" />
+                                </div>
+                                <Button type="button" variant="outline" onClick={handleAddMaterial} disabled={isSaving}>Tambah Bahan</Button>
+                                <div className="space-y-2">{materials.map((material) => <div key={material.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><span>{material.name}</span><span className="text-slate-500">{formatCurrency(material.pricePerUnit)} / {material.unit}</span></div>)}</div>
+                            </div>
+                        </StepperContent>
+
+                        <StepperContent value={3} className="py-4">
+                            <div className="mx-auto max-w-lg space-y-4">
+                                <div className="text-center"><Badge>Langkah 3 dari 5</Badge><h2 className="mt-3 text-xl font-bold text-slate-800">Buat Resep</h2></div>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <select className={inputClass} value={selectedMaterialId ?? ""} onChange={(event) => setSelectedMaterialId(Number(event.target.value))}>{materials.map((material) => <option key={material.id} value={material.id}>{material.name} ({material.unit})</option>)}</select>
+                                    <input type="number" min="0" className={inputClass} value={recipeQuantity} onChange={(event) => setRecipeQuantity(event.target.value)} placeholder="Jumlah digunakan" />
+                                </div>
+                                <Button type="button" variant="outline" onClick={handleAddRecipe} disabled={isSaving}>Tambah ke Resep</Button>
+                                <div className="space-y-2">{currentRecipes.map((recipe) => { const material = materials.find((item) => item.id === recipe.materialId); return <div key={recipe.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><span>{material?.name}</span><span className="text-slate-500">{recipe.quantity} {material?.unit}</span></div>; })}</div>
+                            </div>
+                        </StepperContent>
+
+                        <StepperContent value={4} className="py-4">
+                            <div className="mx-auto max-w-lg space-y-4">
+                                <div className="text-center"><Badge>Langkah 4 dari 5</Badge><h2 className="mt-3 text-xl font-bold text-slate-800">Biaya Tambahan</h2><p className="mt-1 text-sm text-slate-500">Opsional: tambah listrik, gas, kemasan, atau biaya lain.</p></div>
+                                <div className="grid gap-3 sm:grid-cols-2"><input className={inputClass} value={additionalCostDraft.name} onChange={(event) => setAdditionalCostDraft({ ...additionalCostDraft, name: event.target.value })} placeholder="Nama biaya" /><input type="number" min="0" className={inputClass} value={additionalCostDraft.amount} onChange={(event) => setAdditionalCostDraft({ ...additionalCostDraft, amount: event.target.value })} placeholder="Jumlah" /></div>
+                                <Button type="button" variant="outline" onClick={handleAddAdditionalCost} disabled={isSaving}>Tambah Biaya</Button>
+                                <div className="space-y-2">{currentCosts.map((cost) => <div key={cost.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><span>{cost.name}</span><span className="text-slate-500">{formatCurrency(cost.amount)}</span></div>)}</div>
+                            </div>
+                        </StepperContent>
+
+                        <StepperContent value={5} className="py-4">
+                            <div className="mx-auto max-w-md space-y-4 text-center">
+                                <Badge>Langkah 5 dari 5</Badge>
+                                <h2 className="text-xl font-bold text-slate-800">Siap Menggunakan Cost Wise</h2>
+                                <div className="rounded-xl border border-slate-200 bg-white/80 p-4 text-left"><p className="font-semibold text-slate-800">{currentProduct?.name}</p><p className="text-sm text-slate-500">{currentRecipes.length} bahan · {currentCosts.length} biaya tambahan</p><div className="mt-3 border-t border-slate-100 pt-3"><span className="text-sm text-slate-500">Estimasi HPP per {currentProduct?.satuan}</span><p className="text-2xl font-bold text-blue-600">{formatCurrency(hpp)}</p></div></div>
+                            </div>
+                        </StepperContent>
                     </StepperPanel>
 
+                    {error && <p className="text-center text-sm text-red-600">{error}</p>}
                     <div className="flex items-center justify-between gap-2.5">
-                        <Button
-                            variant="outline"
-                            onClick={prevStep}
-                            disabled={currentStep === 1}
-                        >
-                            Kembali
-                        </Button>
-                        <Button variant="outline" onClick={handleNext}>
-                            {isLast ? "✨ Selesai" : "Lanjut"}
-                        </Button>
+                        <Button variant="outline" onClick={prevStep} disabled={currentStep === 1}>Kembali</Button>
+                        <Button onClick={handleNext} disabled={isSaving || !canProceed}>{isLast ? "Selesai" : "Lanjut"}</Button>
                     </div>
                 </Stepper>
             </div>

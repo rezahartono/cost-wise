@@ -23,6 +23,16 @@ export const productRepository = {
   },
 
   async delete(id: number): Promise<void> {
-    return db.products.delete(id as never);
+    await db.transaction(
+      "rw",
+      "products",
+      "recipes",
+      "additionalCosts",
+      async () => {
+        await db.products.delete(id as never);
+        await db.recipes.where("productId").equals(id).delete();
+        await db.additionalCosts.where("productId").equals(id).delete();
+      },
+    );
   },
 };

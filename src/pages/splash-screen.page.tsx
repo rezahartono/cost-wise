@@ -35,7 +35,7 @@ export default function SplashScreen() {
     return (
         <div
             className={[
-                "relative flex flex-col h-full grow items-center justify-center gap-1 overflow-hidden",
+                "relative flex min-h-dvh flex-col items-center justify-center gap-1 overflow-hidden px-4",
                 "transition-all duration-500 ease-in-out",
                 isVisible ? "opacity-100" : "opacity-0 scale-95",
             ].join(" ")}
@@ -52,14 +52,14 @@ export default function SplashScreen() {
 
             {/* Konten utama */}
             <div className="relative z-10 flex flex-col items-center gap-1">
-                <img src={Logo} alt="Logo" className="w-36 h-36 mb-4 drop-shadow-lg" />
-                <span className="text-4xl font-extrabold tracking-tight text-slate-700">
+                <img src={Logo} alt="Logo" className="w-28 h-28 mb-4 drop-shadow-lg sm:w-36 sm:h-36" />
+                <span className="text-3xl font-extrabold tracking-tight text-slate-700 sm:text-4xl">
                     Selamat Datang
                 </span>
                 <span className="text-base font-light italic text-slate-400 -mt-1">
                     di
                 </span>
-                <span className="text-5xl font-black tracking-tight text-transparent bg-clip-text bg-linear-to-r from-blue-600 to-cyan-500 mt-1 mb-2">
+                <span className="text-4xl font-black tracking-tight text-transparent bg-clip-text bg-linear-to-r from-blue-600 to-cyan-500 mt-1 mb-2 sm:text-5xl">
                     Cost Wise
                 </span>
                 <span className="text-xs font-semibold tracking-[0.25em] uppercase text-slate-400 bg-slate-100 px-4 py-1.5 rounded-full">
