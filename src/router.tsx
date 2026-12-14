@@ -23,6 +23,10 @@ export const router = createBrowserRouter([
                 Component: React.lazy(() => import("./pages/product-detail.page")),
             },
             {
+                path: "/backup",
+                Component: React.lazy(() => import("./pages/backup.page")),
+            },
+            {
                 path: "/welcome",
                 Component: React.lazy(() => import("./pages/welcome.page")),
             },

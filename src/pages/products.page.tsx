@@ -1,16 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
     ArrowLeft,
+    Download,
     Eye,
     Package,
     Pencil,
     Plus,
     Trash2,
+    Upload,
     X,
 } from "lucide-react";
 import { useProductStore } from "@/stores/product.store";
 import { useCostingStore } from "@/stores/costing.store";
+import { excelService } from "@/services/excel.service";
 import type { Product } from "@/models/product.model";
 import { Button } from "@/components/ui/button";
 
@@ -65,6 +68,8 @@ export default function Products() {
     const [recipeQuantity, setRecipeQuantity] = useState("1");
     const [costDraft, setCostDraft] = useState({ name: "", amount: "" });
     const [editingCostId, setEditingCostId] = useState<number | null>(null);
+    const [isImporting, setIsImporting] = useState(false);
+    const excelInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         void fetchProducts();
@@ -218,6 +223,71 @@ export default function Products() {
         }
     };
 
+    const downloadFile = (blob: Blob, filename: string) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    };
+
+    const handleExcelExport = async () => {
+        setError("");
+        try {
+            const buffer = await excelService.exportData();
+            downloadFile(
+                new Blob([buffer], {
+                    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                }),
+                `cost-wise-data-${new Date().toISOString().slice(0, 10)}.xlsx`,
+            );
+        } catch {
+            setError("Gagal mengekspor Excel.");
+        }
+    };
+
+    const handleExcelImport = async (file: File) => {
+        setError("");
+        const confirmed = window.confirm(
+            "Import Excel akan mengganti seluruh data produk, bahan, resep, dan biaya tambahan saat ini. Lanjutkan?",
+        );
+        if (!confirmed) return;
+
+        setIsImporting(true);
+        try {
+            await excelService.importData(await file.arrayBuffer());
+            await Promise.all([fetchProducts(), fetchAll()]);
+            resetForm();
+        } catch (importError) {
+            setError(
+                importError instanceof Error
+                    ? importError.message
+                    : "Gagal mengimpor Excel.",
+            );
+        } finally {
+            setIsImporting(false);
+        }
+    };
+
+    const handleTemplateExport = async () => {
+        setError("");
+        try {
+            const buffer = await excelService.exportTemplate();
+            downloadFile(
+                new Blob([buffer], {
+                    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                }),
+                "cost-wise-template.xlsx",
+            );
+        } catch {
+            setError("Gagal mengunduh template Excel.");
+        }
+    };
+
     return (
         <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-8 sm:py-10">
             <div className="mx-auto max-w-5xl">
@@ -236,11 +306,47 @@ export default function Products() {
                             Kelola nama, satuan, dan jumlah hasil produksi.
                         </p>
                     </div>
-                    <Button className="w-full sm:w-auto" onClick={handleOpenCreate}>
-                        <Plus className="size-4" />
-                        Tambah Produk
-                    </Button>
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+                        <Button variant="outline" className="w-full sm:w-auto" onClick={() => void handleExcelExport()}>
+                            <Download className="size-4" />
+                            Export Excel
+                        </Button>
+                        <Button
+                            variant="outline"
+                            className="w-full sm:w-auto"
+                            onClick={() => excelInputRef.current?.click()}
+                            disabled={isImporting}
+                        >
+                            <Upload className="size-4" />
+                            Import Excel
+                        </Button>
+                        <input
+                            ref={excelInputRef}
+                            type="file"
+                            accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                            className="hidden"
+                            onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                if (file) void handleExcelImport(file);
+                                event.target.value = "";
+                            }}
+                        />
+                        <Button variant="outline" className="w-full sm:w-auto" onClick={() => void handleTemplateExport()}>
+                            <Download className="size-4" />
+                            Template Excel
+                        </Button>
+                        <Button className="col-span-2 w-full sm:col-span-1 sm:w-auto" onClick={handleOpenCreate}>
+                            <Plus className="size-4" />
+                            Tambah Produk
+                        </Button>
+                    </div>
                 </header>
+
+                {error && (
+                    <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                        {error}
+                    </p>
+                )}
 
                 {isFormOpen && (
                     <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -429,8 +535,6 @@ export default function Products() {
                                 </section>
                             </div>
                         )}
-
-                        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
 
                         <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
                             <Button variant="outline" className="w-full sm:w-auto" onClick={resetForm}>

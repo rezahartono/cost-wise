@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
 import {
     Calculator,
+    DatabaseBackup,
     Package,
     Plus,
     ReceiptText,
@@ -101,6 +102,10 @@ export default function Dashboard() {
                         </p>
                     </div>
                     <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+                        <Button variant="outline" className="w-full sm:w-auto" onClick={() => navigate("/backup")}>
+                            <DatabaseBackup className="size-4" />
+                            Backup
+                        </Button>
                         <Button variant="outline" className="w-full sm:w-auto" onClick={() => navigate("/products")}>
                             <Package className="size-4" />
                             Menu Produk
