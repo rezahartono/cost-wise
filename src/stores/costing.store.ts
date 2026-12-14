@@ -9,8 +9,15 @@ interface CostingState {
   isLoading: boolean;
   fetchAll: () => Promise<void>;
   addMaterial: (material: Material) => Promise<number>;
+  updateMaterial: (id: number, data: Partial<Material>) => Promise<void>;
   addRecipe: (recipe: Recipe) => Promise<number>;
+  deleteRecipe: (id: number) => Promise<void>;
   addAdditionalCost: (cost: AdditionalCost) => Promise<number>;
+  updateAdditionalCost: (
+    id: number,
+    data: Partial<AdditionalCost>,
+  ) => Promise<void>;
+  deleteAdditionalCost: (id: number) => Promise<void>;
 }
 
 export const useCostingStore = create<CostingState>((set, get) => ({
@@ -35,15 +42,35 @@ export const useCostingStore = create<CostingState>((set, get) => ({
     return id;
   },
 
+  updateMaterial: async (id, data) => {
+    await costingRepository.materials.update(id, data);
+    await get().fetchAll();
+  },
+
   addRecipe: async (recipe) => {
     const id = await costingRepository.recipes.add(recipe);
     await get().fetchAll();
     return id;
   },
 
+  deleteRecipe: async (id) => {
+    await costingRepository.recipes.delete(id);
+    await get().fetchAll();
+  },
+
   addAdditionalCost: async (cost) => {
     const id = await costingRepository.additionalCosts.add(cost);
     await get().fetchAll();
     return id;
+  },
+
+  updateAdditionalCost: async (id, data) => {
+    await costingRepository.additionalCosts.update(id, data);
+    await get().fetchAll();
+  },
+
+  deleteAdditionalCost: async (id) => {
+    await costingRepository.additionalCosts.delete(id);
+    await get().fetchAll();
   },
 }));

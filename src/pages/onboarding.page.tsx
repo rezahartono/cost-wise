@@ -50,6 +50,7 @@ export default function Onboarding() {
         setProductId,
     } = useOnboardingStore();
     const addProduct = useProductStore((state) => state.addProduct);
+    const updateProduct = useProductStore((state) => state.updateProduct);
     const products = useProductStore((state) => state.products);
     const fetchProducts = useProductStore((state) => state.fetchProducts);
     const {
@@ -58,8 +59,12 @@ export default function Onboarding() {
         additionalCosts,
         fetchAll,
         addMaterial,
+        updateMaterial,
         addRecipe,
+        deleteRecipe,
         addAdditionalCost,
+        updateAdditionalCost,
+        deleteAdditionalCost,
     } = useCostingStore();
 
     const [productDraft, setProductDraft] = useState({
@@ -72,12 +77,14 @@ export default function Onboarding() {
         unit: "gram",
         pricePerUnit: "",
     });
+    const [editingMaterialId, setEditingMaterialId] = useState<number | null>(null);
     const [selectedMaterialId, setSelectedMaterialId] = useState<number | null>(null);
     const [recipeQuantity, setRecipeQuantity] = useState("1");
     const [additionalCostDraft, setAdditionalCostDraft] = useState({
         name: "",
         amount: "",
     });
+    const [editingCostId, setEditingCostId] = useState<number | null>(null);
     const [error, setError] = useState("");
     const [isSaving, setIsSaving] = useState(false);
 
@@ -91,6 +98,18 @@ export default function Onboarding() {
             setSelectedMaterialId(materials[0].id);
         }
     }, [materials, selectedMaterialId]);
+
+    useEffect(() => {
+        if (productId === null) return;
+        const product = products.find((item) => item.id === productId);
+        if (product) {
+            setProductDraft({
+                name: product.name,
+                satuan: product.satuan,
+                outputQuantity: String(product.outputQuantity),
+            });
+        }
+    }, [productId, products]);
 
     const currentProduct = products.find((product) => product.id === productId);
     const currentRecipes = recipes.filter((recipe) => recipe.productId === productId);
@@ -130,23 +149,23 @@ export default function Onboarding() {
         setError("");
 
         if (currentStep === 1) {
-            if (productId !== null) {
-                nextStep();
-                return;
-            }
             if (!productDraft.name.trim() || Number(productDraft.outputQuantity) <= 0) {
                 setError("Nama produk dan jumlah hasil produksi wajib diisi.");
                 return;
             }
             setIsSaving(true);
-            const id = Date.now();
-            await addProduct({
-                id,
+            const data = {
                 name: productDraft.name.trim(),
                 satuan: productDraft.satuan.trim() || "pcs",
                 outputQuantity: Number(productDraft.outputQuantity),
-            });
-            setProductId(id);
+            };
+            if (productId === null) {
+                const id = Date.now();
+                await addProduct({ id, ...data });
+                setProductId(id);
+            } else {
+                await updateProduct(productId, data);
+            }
             setIsSaving(false);
             nextStep();
             return;
@@ -185,14 +204,30 @@ export default function Onboarding() {
             return;
         }
         setIsSaving(true);
-        await addMaterial({
-            id: Date.now(),
+        const data = {
             name: materialDraft.name.trim(),
             unit: materialDraft.unit.trim() || "unit",
             pricePerUnit: Number(materialDraft.pricePerUnit),
-        });
+        };
+        if (editingMaterialId === null) {
+            await addMaterial({ id: Date.now(), ...data });
+        } else {
+            await updateMaterial(editingMaterialId, data);
+        }
         setMaterialDraft({ name: "", unit: "gram", pricePerUnit: "" });
+        setEditingMaterialId(null);
         setIsSaving(false);
+    };
+
+    const handleEditMaterial = (id: number) => {
+        const material = materials.find((item) => item.id === id);
+        if (!material) return;
+        setEditingMaterialId(id);
+        setMaterialDraft({
+            name: material.name,
+            unit: material.unit,
+            pricePerUnit: String(material.pricePerUnit),
+        });
     };
 
     const handleAddRecipe = async () => {
@@ -219,14 +254,28 @@ export default function Onboarding() {
             return;
         }
         setIsSaving(true);
-        await addAdditionalCost({
-            id: Date.now(),
-            productId,
+        const data = {
             name: additionalCostDraft.name.trim(),
             amount: Number(additionalCostDraft.amount),
-        });
+        };
+        if (editingCostId === null) {
+            await addAdditionalCost({ id: Date.now(), productId, ...data });
+        } else {
+            await updateAdditionalCost(editingCostId, data);
+        }
         setAdditionalCostDraft({ name: "", amount: "" });
+        setEditingCostId(null);
         setIsSaving(false);
+    };
+
+    const handleEditAdditionalCost = (id: number) => {
+        const cost = additionalCosts.find((item) => item.id === id);
+        if (!cost) return;
+        setEditingCostId(id);
+        setAdditionalCostDraft({
+            name: cost.name,
+            amount: String(cost.amount),
+        });
     };
 
     const stepIcon = (id: string) => {
@@ -300,8 +349,8 @@ export default function Onboarding() {
                                     <input className={inputClass} value={materialDraft.unit} onChange={(event) => setMaterialDraft({ ...materialDraft, unit: event.target.value })} placeholder="Satuan" />
                                     <input type="number" min="0" className={inputClass} value={materialDraft.pricePerUnit} onChange={(event) => setMaterialDraft({ ...materialDraft, pricePerUnit: event.target.value })} placeholder="Harga per unit" />
                                 </div>
-                                <Button type="button" variant="outline" onClick={handleAddMaterial} disabled={isSaving}>Tambah Bahan</Button>
-                                <div className="space-y-2">{materials.map((material) => <div key={material.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><span>{material.name}</span><span className="text-slate-500">{formatCurrency(material.pricePerUnit)} / {material.unit}</span></div>)}</div>
+                                <Button type="button" variant="outline" onClick={handleAddMaterial} disabled={isSaving}>{editingMaterialId === null ? "Tambah Bahan" : "Simpan Bahan"}</Button>
+                                <div className="space-y-2">{materials.map((material) => <div key={material.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><div><span>{material.name}</span><p className="text-slate-500">{formatCurrency(material.pricePerUnit)} / {material.unit}</p></div><Button type="button" variant="ghost" size="sm" onClick={() => handleEditMaterial(material.id)}>Edit</Button></div>)}</div>
                             </div>
                         </StepperContent>
 
@@ -313,7 +362,7 @@ export default function Onboarding() {
                                     <input type="number" min="0" className={inputClass} value={recipeQuantity} onChange={(event) => setRecipeQuantity(event.target.value)} placeholder="Jumlah digunakan" />
                                 </div>
                                 <Button type="button" variant="outline" onClick={handleAddRecipe} disabled={isSaving}>Tambah ke Resep</Button>
-                                <div className="space-y-2">{currentRecipes.map((recipe) => { const material = materials.find((item) => item.id === recipe.materialId); return <div key={recipe.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><span>{material?.name}</span><span className="text-slate-500">{recipe.quantity} {material?.unit}</span></div>; })}</div>
+                                <div className="space-y-2">{currentRecipes.map((recipe) => { const material = materials.find((item) => item.id === recipe.materialId); return <div key={recipe.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><div><span>{material?.name}</span><p className="text-slate-500">{recipe.quantity} {material?.unit}</p></div><Button type="button" variant="ghost" size="sm" onClick={() => void deleteRecipe(recipe.id)}>Hapus</Button></div>; })}</div>
                             </div>
                         </StepperContent>
 
@@ -321,8 +370,8 @@ export default function Onboarding() {
                             <div className="mx-auto max-w-lg space-y-4">
                                 <div className="text-center"><Badge>Langkah 4 dari 5</Badge><h2 className="mt-3 text-xl font-bold text-slate-800">Biaya Tambahan</h2><p className="mt-1 text-sm text-slate-500">Opsional: tambah listrik, gas, kemasan, atau biaya lain.</p></div>
                                 <div className="grid gap-3 sm:grid-cols-2"><input className={inputClass} value={additionalCostDraft.name} onChange={(event) => setAdditionalCostDraft({ ...additionalCostDraft, name: event.target.value })} placeholder="Nama biaya" /><input type="number" min="0" className={inputClass} value={additionalCostDraft.amount} onChange={(event) => setAdditionalCostDraft({ ...additionalCostDraft, amount: event.target.value })} placeholder="Jumlah" /></div>
-                                <Button type="button" variant="outline" onClick={handleAddAdditionalCost} disabled={isSaving}>Tambah Biaya</Button>
-                                <div className="space-y-2">{currentCosts.map((cost) => <div key={cost.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><span>{cost.name}</span><span className="text-slate-500">{formatCurrency(cost.amount)}</span></div>)}</div>
+                                <Button type="button" variant="outline" onClick={handleAddAdditionalCost} disabled={isSaving}>{editingCostId === null ? "Tambah Biaya" : "Simpan Biaya"}</Button>
+                                <div className="space-y-2">{currentCosts.map((cost) => <div key={cost.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><div><span>{cost.name}</span><p className="text-slate-500">{formatCurrency(cost.amount)}</p></div><div className="flex gap-1"><Button type="button" variant="ghost" size="sm" onClick={() => handleEditAdditionalCost(cost.id)}>Edit</Button><Button type="button" variant="ghost" size="sm" onClick={() => void deleteAdditionalCost(cost.id)}>Hapus</Button></div></div>)}</div>
                             </div>
                         </StepperContent>
 

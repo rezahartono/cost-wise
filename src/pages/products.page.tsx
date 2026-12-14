@@ -10,11 +10,19 @@ import {
     X,
 } from "lucide-react";
 import { useProductStore } from "@/stores/product.store";
+import { useCostingStore } from "@/stores/costing.store";
 import type { Product } from "@/models/product.model";
 import { Button } from "@/components/ui/button";
 
 const inputClass =
     "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
+
+const formatCurrency = (value: number) =>
+    new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+    }).format(value);
 
 export default function Products() {
     const navigate = useNavigate();
@@ -24,6 +32,19 @@ export default function Products() {
     const addProduct = useProductStore((state) => state.addProduct);
     const updateProduct = useProductStore((state) => state.updateProduct);
     const deleteProduct = useProductStore((state) => state.deleteProduct);
+    const {
+        materials,
+        recipes,
+        additionalCosts,
+        fetchAll,
+        addMaterial,
+        updateMaterial,
+        addRecipe,
+        deleteRecipe,
+        addAdditionalCost,
+        updateAdditionalCost,
+        deleteAdditionalCost,
+    } = useCostingStore();
 
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
@@ -34,14 +55,31 @@ export default function Products() {
     });
     const [error, setError] = useState("");
     const [isSaving, setIsSaving] = useState(false);
+    const [materialDraft, setMaterialDraft] = useState({
+        name: "",
+        unit: "gram",
+        pricePerUnit: "",
+    });
+    const [editingMaterialId, setEditingMaterialId] = useState<number | null>(null);
+    const [recipeMaterialId, setRecipeMaterialId] = useState<number | null>(null);
+    const [recipeQuantity, setRecipeQuantity] = useState("1");
+    const [costDraft, setCostDraft] = useState({ name: "", amount: "" });
+    const [editingCostId, setEditingCostId] = useState<number | null>(null);
 
     useEffect(() => {
         void fetchProducts();
-    }, [fetchProducts]);
+        void fetchAll();
+    }, [fetchAll, fetchProducts]);
 
     const resetForm = () => {
         setDraft({ name: "", satuan: "pcs", outputQuantity: "1" });
         setEditingId(null);
+        setMaterialDraft({ name: "", unit: "gram", pricePerUnit: "" });
+        setEditingMaterialId(null);
+        setRecipeMaterialId(null);
+        setRecipeQuantity("1");
+        setCostDraft({ name: "", amount: "" });
+        setEditingCostId(null);
         setError("");
         setIsFormOpen(false);
     };
@@ -60,6 +98,91 @@ export default function Products() {
         });
         setError("");
         setIsFormOpen(true);
+    };
+
+    const currentRecipes = editingId === null
+        ? []
+        : recipes.filter((recipe) => recipe.productId === editingId);
+    const currentCosts = editingId === null
+        ? []
+        : additionalCosts.filter((cost) => cost.productId === editingId);
+
+    const handleSaveMaterial = async () => {
+        setError("");
+        if (!materialDraft.name.trim() || Number(materialDraft.pricePerUnit) <= 0) {
+            setError("Nama bahan dan harga per unit wajib diisi.");
+            return;
+        }
+        setIsSaving(true);
+        const data = {
+            name: materialDraft.name.trim(),
+            unit: materialDraft.unit.trim() || "unit",
+            pricePerUnit: Number(materialDraft.pricePerUnit),
+        };
+        if (editingMaterialId === null) {
+            await addMaterial({ id: Date.now(), ...data });
+        } else {
+            await updateMaterial(editingMaterialId, data);
+        }
+        setMaterialDraft({ name: "", unit: "gram", pricePerUnit: "" });
+        setEditingMaterialId(null);
+        setIsSaving(false);
+    };
+
+    const handleEditMaterial = (id: number) => {
+        const material = materials.find((item) => item.id === id);
+        if (!material) return;
+        setEditingMaterialId(id);
+        setMaterialDraft({
+            name: material.name,
+            unit: material.unit,
+            pricePerUnit: String(material.pricePerUnit),
+        });
+    };
+
+    const handleAddRecipe = async () => {
+        setError("");
+        if (editingId === null || recipeMaterialId === null || Number(recipeQuantity) <= 0) {
+            setError("Pilih bahan dan jumlah resep wajib diisi.");
+            return;
+        }
+        setIsSaving(true);
+        await addRecipe({
+            id: Date.now(),
+            productId: editingId,
+            materialId: recipeMaterialId,
+            quantity: Number(recipeQuantity),
+        });
+        setRecipeQuantity("1");
+        setIsSaving(false);
+    };
+
+    const handleSaveCost = async () => {
+        setError("");
+        if (editingId === null || !costDraft.name.trim() || Number(costDraft.amount) <= 0) {
+            setError("Nama biaya dan jumlah wajib diisi.");
+            return;
+        }
+        setIsSaving(true);
+        const data = {
+            name: costDraft.name.trim(),
+            amount: Number(costDraft.amount),
+        };
+        if (editingCostId === null) {
+            await addAdditionalCost({ id: Date.now(), productId: editingId, ...data });
+        } else {
+            await updateAdditionalCost(editingCostId, data);
+        }
+        setCostDraft({ name: "", amount: "" });
+        setEditingCostId(null);
+        setIsSaving(false);
+    };
+
+    const handleEditCost = (id: number) => {
+        const cost = additionalCosts.find((item) => item.id === id);
+        if (!cost) return;
+        setEditingCostId(id);
+        setCostDraft({ name: cost.name, amount: String(cost.amount) });
     };
 
     const handleSubmit = async () => {
@@ -171,6 +294,141 @@ export default function Products() {
                                 />
                             </label>
                         </div>
+
+                        {editingId !== null && (
+                            <div className="mt-6 grid gap-5 lg:grid-cols-2">
+                                <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                    <h3 className="font-semibold text-slate-900">Bahan Baku</h3>
+                                    <p className="mt-1 text-xs text-slate-500">Edit bahan yang dipakai oleh produk.</p>
+                                    <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                                        <input
+                                            className={inputClass}
+                                            value={materialDraft.name}
+                                            onChange={(event) => setMaterialDraft({ ...materialDraft, name: event.target.value })}
+                                            placeholder="Nama bahan"
+                                        />
+                                        <input
+                                            className={inputClass}
+                                            value={materialDraft.unit}
+                                            onChange={(event) => setMaterialDraft({ ...materialDraft, unit: event.target.value })}
+                                            placeholder="Satuan"
+                                        />
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            className={inputClass}
+                                            value={materialDraft.pricePerUnit}
+                                            onChange={(event) => setMaterialDraft({ ...materialDraft, pricePerUnit: event.target.value })}
+                                            placeholder="Harga per unit"
+                                        />
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="mt-3"
+                                        onClick={handleSaveMaterial}
+                                        disabled={isSaving}
+                                    >
+                                        {editingMaterialId === null ? "Tambah Bahan" : "Simpan Bahan"}
+                                    </Button>
+                                    <div className="mt-3 space-y-2">
+                                        {materials.map((material) => (
+                                            <div key={material.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm">
+                                                <div>
+                                                    <p className="font-medium text-slate-800">{material.name}</p>
+                                                    <p className="text-xs text-slate-500">{formatCurrency(material.pricePerUnit)} / {material.unit}</p>
+                                                </div>
+                                                <Button type="button" variant="ghost" size="sm" onClick={() => handleEditMaterial(material.id)}>
+                                                    Edit
+                                                </Button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+
+                                <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                    <h3 className="font-semibold text-slate-900">Resep Produk</h3>
+                                    <p className="mt-1 text-xs text-slate-500">Pilih bahan dan jumlah penggunaan.</p>
+                                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                        <select
+                                            className={inputClass}
+                                            value={recipeMaterialId ?? ""}
+                                            onChange={(event) => setRecipeMaterialId(Number(event.target.value))}
+                                        >
+                                            <option value="">Pilih bahan</option>
+                                            {materials.map((material) => (
+                                                <option key={material.id} value={material.id}>{material.name} ({material.unit})</option>
+                                            ))}
+                                        </select>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            className={inputClass}
+                                            value={recipeQuantity}
+                                            onChange={(event) => setRecipeQuantity(event.target.value)}
+                                            placeholder="Jumlah digunakan"
+                                        />
+                                    </div>
+                                    <Button type="button" variant="outline" className="mt-3" onClick={handleAddRecipe} disabled={isSaving}>
+                                        Tambah ke Resep
+                                    </Button>
+                                    <div className="mt-3 space-y-2">
+                                        {currentRecipes.map((recipe) => {
+                                            const material = materials.find((item) => item.id === recipe.materialId);
+                                            return (
+                                                <div key={recipe.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm">
+                                                    <div>
+                                                        <p className="font-medium text-slate-800">{material?.name ?? "Bahan"}</p>
+                                                        <p className="text-xs text-slate-500">{recipe.quantity} {material?.unit}</p>
+                                                    </div>
+                                                    <Button type="button" variant="ghost" size="sm" onClick={() => void deleteRecipe(recipe.id)}>
+                                                        Hapus
+                                                    </Button>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </section>
+
+                                <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 lg:col-span-2">
+                                    <h3 className="font-semibold text-slate-900">Biaya Tambahan</h3>
+                                    <p className="mt-1 text-xs text-slate-500">Tambah atau edit biaya listrik, gas, kemasan, dan lainnya.</p>
+                                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                        <input
+                                            className={inputClass}
+                                            value={costDraft.name}
+                                            onChange={(event) => setCostDraft({ ...costDraft, name: event.target.value })}
+                                            placeholder="Nama biaya"
+                                        />
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            className={inputClass}
+                                            value={costDraft.amount}
+                                            onChange={(event) => setCostDraft({ ...costDraft, amount: event.target.value })}
+                                            placeholder="Jumlah"
+                                        />
+                                    </div>
+                                    <Button type="button" variant="outline" className="mt-3" onClick={handleSaveCost} disabled={isSaving}>
+                                        {editingCostId === null ? "Tambah Biaya" : "Simpan Biaya"}
+                                    </Button>
+                                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                        {currentCosts.map((cost) => (
+                                            <div key={cost.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm">
+                                                <div>
+                                                    <p className="font-medium text-slate-800">{cost.name}</p>
+                                                    <p className="text-xs text-slate-500">{formatCurrency(cost.amount)}</p>
+                                                </div>
+                                                <div className="flex gap-1">
+                                                    <Button type="button" variant="ghost" size="sm" onClick={() => handleEditCost(cost.id)}>Edit</Button>
+                                                    <Button type="button" variant="ghost" size="sm" onClick={() => void deleteAdditionalCost(cost.id)}>Hapus</Button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+                            </div>
+                        )}
 
                         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
 
