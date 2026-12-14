@@ -6,7 +6,7 @@ export default function Welcome() {
     const navigate = useNavigate();
 
     return (
-        <div className="relative flex min-h-dvh overflow-hidden flex-col items-center justify-center gap-4 overflow-y-auto px-4 py-8 sm:gap-6 sm:px-8">
+        <div className="relative flex h-dvh w-full overflow-hidden flex-col items-center justify-center gap-2 px-4 py-3 sm:gap-4 sm:px-8 sm:py-6">
             {/* Background dengan blur */}
             <div className="absolute inset-0 z-0">
                 <img
@@ -18,11 +18,11 @@ export default function Welcome() {
             </div>
 
             {/* Konten utama */}
-            <div className="relative z-10 flex flex-col items-center gap-6">
+            <div className="relative z-10 flex flex-col items-center gap-2 sm:gap-4">
                 {/* Heading */}
                 <div className="flex flex-col items-center gap-2">
-                    <div className="w-20 h-20 rounded-full bg-linear-to-br from-yellow-100 to-orange-100 flex items-center justify-center shadow-md ring-4 ring-white/80">
-                        <span className="text-4xl">👋</span>
+                    <div className="w-14 h-14 rounded-full bg-linear-to-br from-yellow-100 to-orange-100 flex items-center justify-center shadow-md ring-4 ring-white/80 sm:w-20 sm:h-20">
+                        <span className="text-3xl sm:text-4xl">👋</span>
                     </div>
                     <span className="text-2xl font-extrabold tracking-tight text-slate-800 text-center sm:text-3xl">
                         Selamat Datang di Cost Wise
@@ -35,43 +35,23 @@ export default function Welcome() {
                 </p>
 
                 {/* Checklist Fitur */}
-                <ul className="flex flex-col gap-3 text-sm">
-                    <li className="flex items-center gap-3 bg-white/80 backdrop-blur-sm px-5 py-2.5 rounded-xl shadow-sm">
-                        <span className="p-2.5 rounded-full bg-emerald-100 flex items-center justify-center">
-                            <Calculator className="text-emerald-600" />
-                        </span>
-                        <div className="grid">
-                            <span className="text-slate-700 font-medium text-base">Hitung HPP Produk</span>
-                            <span className="text-slate-500 text-sm">Secara Akurat dan Mudah</span>
-                        </div>
-                    </li>
-                    <li className="flex items-center gap-3 bg-white/80 backdrop-blur-sm px-5 py-2.5 rounded-xl shadow-sm">
-                        <span className="p-2.5 rounded-full bg-emerald-100 flex items-center justify-center">
-                            <CircleDollarSign className="text-emerald-600" />
-                        </span>
-                        <div className="grid">
-                            <span className="text-slate-700 font-medium text-base">Tentukan Harga Jual</span>
-                            <span className="text-slate-500 text-sm">Dapatkan rekomendasi harga terbaik</span>
-                        </div>
-                    </li>
-                    <li className="flex items-center gap-3 bg-white/80 backdrop-blur-sm px-5 py-2.5 rounded-xl shadow-sm">
-                        <span className="p-2.5 rounded-full bg-emerald-100 flex items-center justify-center">
-                            <ChartCandlestick className="text-emerald-600" />
-                        </span>
-                        <div className="grid">
-                            <span className="text-slate-700 font-medium text-base">Pantau Margin & Laba</span>
-                            <span className="text-slate-500 text-sm">Lihat potensi keuntungan produk</span>
-                        </div>
-                    </li>
-                    <li className="flex items-center gap-3 bg-white/80 backdrop-blur-sm px-5 py-2.5 rounded-xl shadow-sm">
-                        <span className="p-2.5 rounded-full bg-emerald-100 flex items-center justify-center">
-                            <HardDrive className="text-emerald-600" />
-                        </span>
-                        <div className="grid">
-                            <span className="text-slate-700 font-medium text-base">Simpan Data Lokal</span>
-                            <span className="text-slate-500 text-sm">Data aman di perangkat anda</span>
-                        </div>
-                    </li>
+                <ul className="flex flex-col gap-1.5 text-sm sm:gap-3">
+                    {[
+                        { icon: Calculator, title: "Hitung HPP Produk", description: "Secara Akurat dan Mudah" },
+                        { icon: CircleDollarSign, title: "Tentukan Harga Jual", description: "Dapatkan rekomendasi harga terbaik" },
+                        { icon: ChartCandlestick, title: "Pantau Margin & Laba", description: "Lihat potensi keuntungan produk" },
+                        { icon: HardDrive, title: "Simpan Data Lokal", description: "Data aman di perangkat anda" },
+                    ].map(({ icon: Icon, title, description }) => (
+                        <li key={title} className="flex items-center gap-2 bg-white/80 backdrop-blur-sm px-3 py-1 rounded-xl shadow-sm sm:gap-3 sm:px-5 sm:py-2.5">
+                            <span className="p-1.5 rounded-full bg-emerald-100 flex items-center justify-center sm:p-2.5">
+                                <Icon className="size-4 text-emerald-600 sm:size-5" />
+                            </span>
+                            <div className="grid">
+                                <span className="text-slate-700 font-medium text-xs sm:text-base">{title}</span>
+                                <span className="text-slate-500 text-[10px] sm:text-sm">{description}</span>
+                            </div>
+                        </li>
+                    ))}
                 </ul>
 
                 {/* Info tambahan */}

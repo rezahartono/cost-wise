@@ -239,13 +239,13 @@ export default function Onboarding() {
     };
 
     return (
-        <div className="relative flex min-h-dvh items-start justify-center overflow-x-hidden px-3 py-4 sm:items-center sm:px-4 sm:py-8">
+        <div className="relative flex h-dvh w-full items-center justify-center overflow-hidden px-3 py-2 sm:px-4 sm:py-4">
             <div className="absolute inset-0 z-0">
                 <img src={HeroBg} alt="UMKM Background" className="h-full w-full scale-110 object-cover blur-sm" />
                 <div className="absolute inset-0 bg-linear-to-b from-slate-50/90 via-white/80 to-blue-50/90 backdrop-blur-sm" />
             </div>
 
-            <div className="relative z-10 w-full max-w-4xl rounded-2xl border border-white/70 bg-white/75 p-4 shadow-xl shadow-slate-900/10 backdrop-blur-md sm:p-8">
+            <div className="relative z-10 h-[calc(100dvh-16px)] w-full max-w-4xl overflow-hidden rounded-2xl border border-white/70 bg-white/75 p-3 shadow-xl shadow-slate-900/10 backdrop-blur-md sm:h-[calc(100dvh-32px)] sm:p-6">
                 <Stepper
                     value={currentStep}
                     onValueChange={handleValueChange}
@@ -253,7 +253,7 @@ export default function Onboarding() {
                         completed: <CheckIcon className="size-3.5" />,
                         loading: <LoaderCircleIcon className="size-3.5 animate-spin" />,
                     }}
-                    className="w-full space-y-8"
+                    className="flex h-full w-full flex-col"
                 >
                     <StepperNav className="grid w-full grid-cols-5 gap-1 sm:gap-2">
                         {steps.map((step, index) => {
@@ -276,8 +276,8 @@ export default function Onboarding() {
                         })}
                     </StepperNav>
 
-                    <StepperPanel>
-                        <StepperContent value={1} className="py-4">
+                    <StepperPanel className="min-h-0 flex-1 overflow-hidden">
+                        <StepperContent value={1} className="h-full overflow-hidden py-2 sm:py-4">
                             <div className="mx-auto max-w-md space-y-4">
                                 <div className="text-center">
                                     <Badge>Langkah 1 dari 5</Badge>
@@ -292,7 +292,7 @@ export default function Onboarding() {
                             </div>
                         </StepperContent>
 
-                        <StepperContent value={2} className="py-4">
+                        <StepperContent value={2} className="h-full overflow-hidden py-2 sm:py-4">
                             <div className="mx-auto max-w-lg space-y-4">
                                 <div className="text-center"><Badge>Langkah 2 dari 5</Badge><h2 className="mt-3 text-xl font-bold text-slate-800">Tambah Bahan Baku</h2></div>
                                 <div className="grid gap-3 sm:grid-cols-3">
@@ -305,7 +305,7 @@ export default function Onboarding() {
                             </div>
                         </StepperContent>
 
-                        <StepperContent value={3} className="py-4">
+                        <StepperContent value={3} className="h-full overflow-hidden py-2 sm:py-4">
                             <div className="mx-auto max-w-lg space-y-4">
                                 <div className="text-center"><Badge>Langkah 3 dari 5</Badge><h2 className="mt-3 text-xl font-bold text-slate-800">Buat Resep</h2></div>
                                 <div className="grid gap-3 sm:grid-cols-2">
@@ -317,7 +317,7 @@ export default function Onboarding() {
                             </div>
                         </StepperContent>
 
-                        <StepperContent value={4} className="py-4">
+                        <StepperContent value={4} className="h-full overflow-hidden py-2 sm:py-4">
                             <div className="mx-auto max-w-lg space-y-4">
                                 <div className="text-center"><Badge>Langkah 4 dari 5</Badge><h2 className="mt-3 text-xl font-bold text-slate-800">Biaya Tambahan</h2><p className="mt-1 text-sm text-slate-500">Opsional: tambah listrik, gas, kemasan, atau biaya lain.</p></div>
                                 <div className="grid gap-3 sm:grid-cols-2"><input className={inputClass} value={additionalCostDraft.name} onChange={(event) => setAdditionalCostDraft({ ...additionalCostDraft, name: event.target.value })} placeholder="Nama biaya" /><input type="number" min="0" className={inputClass} value={additionalCostDraft.amount} onChange={(event) => setAdditionalCostDraft({ ...additionalCostDraft, amount: event.target.value })} placeholder="Jumlah" /></div>
@@ -326,7 +326,7 @@ export default function Onboarding() {
                             </div>
                         </StepperContent>
 
-                        <StepperContent value={5} className="py-4">
+                        <StepperContent value={5} className="h-full overflow-hidden py-2 sm:py-4">
                             <div className="mx-auto max-w-md space-y-4 text-center">
                                 <Badge>Langkah 5 dari 5</Badge>
                                 <h2 className="text-xl font-bold text-slate-800">Siap Menggunakan Cost Wise</h2>
