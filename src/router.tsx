@@ -17,6 +17,10 @@ export const router = createBrowserRouter([
             {
                 path: "/welcome",
                 Component: React.lazy(() => import("./pages/welcome.page")),
+            },
+            {
+                path: "/onboarding",
+                Component: React.lazy(() => import("./pages/onboarding.page")),
             }
         ],
     },

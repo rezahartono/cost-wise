@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { productService } from "@/services/product.service";
+import { useProductStore } from "@/stores/product.store";
 import Logo from "../assets/logo.png";
 import HeroBg from "../assets/hero.jpg";
 
 export default function SplashScreen() {
     const navigate = useNavigate();
+    const isEmpty = useProductStore((s) => s.isEmpty);
     const [isVisible, setIsVisible] = useState(true);
 
     useEffect(() => {
@@ -19,8 +20,8 @@ export default function SplashScreen() {
     useEffect(() => {
         if (!isVisible) {
             const timer = setTimeout(async () => {
-                const isEmpty = await productService.isEmpty();
-                if (isEmpty) {
+                const empty = await isEmpty();
+                if (empty) {
                     navigate("/welcome");
                 } else {
                     navigate("/dashboard");
@@ -29,7 +30,7 @@ export default function SplashScreen() {
 
             return () => clearTimeout(timer);
         }
-    }, [isVisible, navigate]);
+    }, [isVisible, navigate, isEmpty]);
 
     return (
         <div
