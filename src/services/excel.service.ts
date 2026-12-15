@@ -34,6 +34,13 @@ function parseNumber(value: unknown, field: string): number {
   return parsed;
 }
 
+function parseOptionalNumber(value: unknown): number {
+  if (value === "" || value === null || value === undefined) {
+    return 0;
+  }
+  return parseNumber(value, "Optional product number");
+}
+
 function parseString(value: unknown, field: string): string {
   if (!isString(value) || value.trim() === "") {
     throw new Error(`Nilai "${field}" wajib diisi.`);
@@ -83,7 +90,7 @@ export const excelService = {
 
   async exportTemplate(): Promise<ArrayBuffer> {
     const workbook = createWorkbook({
-      [SHEETS.products]: [["id", "name", "satuan", "outputQuantity"]],
+      [SHEETS.products]: [["id", "name", "satuan", "outputQuantity", "marketPrice", "initialCapital", "dailySalesEstimate"]],
       [SHEETS.materials]: [["id", "name", "unit", "pricePerUnit"]],
       [SHEETS.recipes]: [["id", "productId", "materialId", "quantity"]],
       [SHEETS.additionalCosts]: [["id", "productId", "name", "amount"]],
@@ -113,6 +120,9 @@ export const excelService = {
       name: parseString(row.name, "Product name"),
       satuan: parseString(row.satuan, "Product satuan"),
       outputQuantity: parseNumber(row.outputQuantity, "Product outputQuantity"),
+      marketPrice: parseOptionalNumber(row.marketPrice),
+      initialCapital: parseOptionalNumber(row.initialCapital),
+      dailySalesEstimate: parseOptionalNumber(row.dailySalesEstimate),
     }));
 
     const materials = materialRows.map((row) => ({

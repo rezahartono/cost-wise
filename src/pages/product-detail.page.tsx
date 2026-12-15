@@ -11,6 +11,7 @@ import {
 import { useProductStore } from "@/stores/product.store";
 import { useCostingStore } from "@/stores/costing.store";
 import { Button } from "@/components/ui/button";
+import { calculateProductEconomics } from "@/lib/costing";
 
 const formatCurrency = (value: number) =>
     new Intl.NumberFormat("id-ID", {
@@ -60,9 +61,12 @@ export default function ProductDetail() {
     const hpp = product?.outputQuantity
         ? totalCost / product.outputQuantity
         : 0;
-    const safeMargin = Math.max(0, Math.min(marginPercent, 90));
-    const recommendedPrice = safeMargin < 100 ? hpp / (1 - safeMargin / 100) : 0;
-    const estimatedProfit = recommendedPrice - hpp;
+    const economics = calculateProductEconomics({
+        hpp,
+        marginPercent,
+        initialCapital: product?.initialCapital,
+        dailySalesEstimate: product?.dailySalesEstimate,
+    });
 
     if (!product) {
         return (
@@ -139,7 +143,7 @@ export default function ProductDetail() {
                                 Rekomendasi Harga Jual
                             </div>
                             <p className="mt-1 text-sm text-slate-500">
-                                Margin dihitung dari harga jual. Default rekomendasi adalah 30%.
+                                HPP sudah termasuk biaya tambahan. Margin dihitung dari harga jual.
                             </p>
                         </div>
                         <label className="text-sm font-medium text-slate-700">
@@ -158,18 +162,53 @@ export default function ProductDetail() {
                         </label>
                     </div>
 
-                    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="rounded-lg bg-slate-50 p-4">
                             <span className="text-xs text-slate-500">HPP per {product.satuan}</span>
                             <p className="mt-1 text-lg font-bold text-slate-900">{formatCurrency(hpp)}</p>
                         </div>
                         <div className="rounded-lg bg-emerald-50 p-4">
                             <span className="text-xs text-emerald-600">Harga Jual Rekomendasi</span>
-                            <p className="mt-1 text-lg font-bold text-emerald-700">{formatCurrency(recommendedPrice)}</p>
+                            <p className="mt-1 text-lg font-bold text-emerald-700">{formatCurrency(economics.recommendedPrice)}</p>
                         </div>
                         <div className="rounded-lg bg-blue-50 p-4">
                             <span className="text-xs text-blue-600">Estimasi Laba per {product.satuan}</span>
-                            <p className="mt-1 text-lg font-bold text-blue-700">{formatCurrency(estimatedProfit)}</p>
+                            <p className="mt-1 text-lg font-bold text-blue-700">{formatCurrency(economics.profitPerUnit)}</p>
+                        </div>
+                        <div className="rounded-lg bg-amber-50 p-4">
+                            <span className="text-xs text-amber-600">Harga Pasaran (patokan)</span>
+                            <p className="mt-1 text-lg font-bold text-amber-700">{formatCurrency(product.marketPrice ?? 0)}</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                    <h2 className="text-lg font-semibold text-slate-900">Estimasi Modal Balik & Untung</h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                        Berdasarkan modal awal dan perkiraan penjualan {product.dailySalesEstimate ?? 0} {product.satuan} per hari.
+                    </p>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="rounded-lg bg-slate-50 p-4">
+                            <span className="text-xs text-slate-500">Modal Awal</span>
+                            <p className="mt-1 text-lg font-bold text-slate-900">{formatCurrency(product.initialCapital ?? 0)}</p>
+                        </div>
+                        <div className="rounded-lg bg-blue-50 p-4">
+                            <span className="text-xs text-blue-600">Estimasi Modal Balik</span>
+                            <p className="mt-1 text-lg font-bold text-blue-700">
+                                {economics.breakEvenDays === null ? "Belum cukup data" : `Hari ke-${economics.breakEvenDays}`}
+                            </p>
+                        </div>
+                        <div className="rounded-lg bg-emerald-50 p-4">
+                            <span className="text-xs text-emerald-600">Laba Setelah Modal / Hari</span>
+                            <p className="mt-1 text-lg font-bold text-emerald-700">{formatCurrency(economics.profitAfterCapitalDay)}</p>
+                        </div>
+                        <div className="rounded-lg bg-emerald-50 p-4">
+                            <span className="text-xs text-emerald-600">Laba Setelah Modal / Minggu</span>
+                            <p className="mt-1 text-lg font-bold text-emerald-700">{formatCurrency(economics.profitAfterCapitalWeek)}</p>
+                        </div>
+                        <div className="rounded-lg bg-emerald-50 p-4 sm:col-span-2 lg:col-span-1">
+                            <span className="text-xs text-emerald-600">Laba Setelah Modal / Bulan</span>
+                            <p className="mt-1 text-lg font-bold text-emerald-700">{formatCurrency(economics.profitAfterCapitalMonth)}</p>
                         </div>
                     </div>
                 </section>

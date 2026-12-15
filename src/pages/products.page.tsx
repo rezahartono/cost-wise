@@ -55,6 +55,9 @@ export default function Products() {
         name: "",
         satuan: "pcs",
         outputQuantity: "1",
+        marketPrice: "",
+        initialCapital: "",
+        dailySalesEstimate: "",
     });
     const [error, setError] = useState("");
     const [isSaving, setIsSaving] = useState(false);
@@ -77,7 +80,14 @@ export default function Products() {
     }, [fetchAll, fetchProducts]);
 
     const resetForm = () => {
-        setDraft({ name: "", satuan: "pcs", outputQuantity: "1" });
+        setDraft({
+            name: "",
+            satuan: "pcs",
+            outputQuantity: "1",
+            marketPrice: "",
+            initialCapital: "",
+            dailySalesEstimate: "",
+        });
         setEditingId(null);
         setMaterialDraft({ name: "", unit: "gram", pricePerUnit: "" });
         setEditingMaterialId(null);
@@ -100,6 +110,9 @@ export default function Products() {
             name: product.name,
             satuan: product.satuan,
             outputQuantity: String(product.outputQuantity),
+            marketPrice: String(product.marketPrice ?? ""),
+            initialCapital: String(product.initialCapital ?? ""),
+            dailySalesEstimate: String(product.dailySalesEstimate ?? ""),
         });
         setError("");
         setIsFormOpen(true);
@@ -202,6 +215,9 @@ export default function Products() {
             name: draft.name.trim(),
             satuan: draft.satuan.trim() || "pcs",
             outputQuantity: Number(draft.outputQuantity),
+            marketPrice: Number(draft.marketPrice) || 0,
+            initialCapital: Number(draft.initialCapital) || 0,
+            dailySalesEstimate: Number(draft.dailySalesEstimate) || 0,
         };
 
         if (editingId === null) {
@@ -397,6 +413,45 @@ export default function Products() {
                                     onChange={(event) =>
                                         setDraft({ ...draft, outputQuantity: event.target.value })
                                     }
+                                />
+                            </label>
+                            <label className="text-sm font-medium text-slate-700">
+                                Harga Pasaran (patokan)
+                                <input
+                                    type="number"
+                                    min="0"
+                                    className={`${inputClass} mt-1.5`}
+                                    value={draft.marketPrice}
+                                    onChange={(event) =>
+                                        setDraft({ ...draft, marketPrice: event.target.value })
+                                    }
+                                    placeholder="Opsional"
+                                />
+                            </label>
+                            <label className="text-sm font-medium text-slate-700">
+                                Modal Awal
+                                <input
+                                    type="number"
+                                    min="0"
+                                    className={`${inputClass} mt-1.5`}
+                                    value={draft.initialCapital}
+                                    onChange={(event) =>
+                                        setDraft({ ...draft, initialCapital: event.target.value })
+                                    }
+                                    placeholder="Opsional"
+                                />
+                            </label>
+                            <label className="text-sm font-medium text-slate-700">
+                                Estimasi Jual / Hari
+                                <input
+                                    type="number"
+                                    min="0"
+                                    className={`${inputClass} mt-1.5`}
+                                    value={draft.dailySalesEstimate}
+                                    onChange={(event) =>
+                                        setDraft({ ...draft, dailySalesEstimate: event.target.value })
+                                    }
+                                    placeholder="Opsional"
                                 />
                             </label>
                         </div>

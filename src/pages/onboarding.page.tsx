@@ -27,6 +27,7 @@ import {
 } from "@/components/reui/stepper";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { calculateProductEconomics } from "@/lib/costing";
 
 const inputClass =
     "w-full rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
@@ -71,6 +72,9 @@ export default function Onboarding() {
         name: "",
         satuan: "pcs",
         outputQuantity: "1",
+        marketPrice: "",
+        initialCapital: "",
+        dailySalesEstimate: "",
     });
     const [materialDraft, setMaterialDraft] = useState({
         name: "",
@@ -107,6 +111,9 @@ export default function Onboarding() {
                 name: product.name,
                 satuan: product.satuan,
                 outputQuantity: String(product.outputQuantity),
+                marketPrice: String(product.marketPrice ?? ""),
+                initialCapital: String(product.initialCapital ?? ""),
+                dailySalesEstimate: String(product.dailySalesEstimate ?? ""),
             });
         }
     }, [productId, products]);
@@ -126,6 +133,12 @@ export default function Onboarding() {
     const hpp = currentProduct?.outputQuantity
         ? (materialCost + additionalCost) / currentProduct.outputQuantity
         : 0;
+    const economics = calculateProductEconomics({
+        hpp,
+        marginPercent: 30,
+        initialCapital: currentProduct?.initialCapital,
+        dailySalesEstimate: currentProduct?.dailySalesEstimate,
+    });
     const isLast = currentStep === steps.length;
     const canProceed =
         currentStep === 1
@@ -158,6 +171,9 @@ export default function Onboarding() {
                 name: productDraft.name.trim(),
                 satuan: productDraft.satuan.trim() || "pcs",
                 outputQuantity: Number(productDraft.outputQuantity),
+                marketPrice: Number(productDraft.marketPrice) || 0,
+                initialCapital: Number(productDraft.initialCapital) || 0,
+                dailySalesEstimate: Number(productDraft.dailySalesEstimate) || 0,
             };
             if (productId === null) {
                 const id = Date.now();
@@ -338,6 +354,12 @@ export default function Onboarding() {
                                     <label className="block text-sm font-medium text-slate-700">Satuan<input className={inputClass} value={productDraft.satuan} onChange={(event) => setProductDraft({ ...productDraft, satuan: event.target.value })} /></label>
                                     <label className="block text-sm font-medium text-slate-700">Jumlah Hasil<input type="number" min="1" className={inputClass} value={productDraft.outputQuantity} onChange={(event) => setProductDraft({ ...productDraft, outputQuantity: event.target.value })} /></label>
                                 </div>
+                                <div className="grid gap-3 sm:grid-cols-3">
+                                    <label className="block text-sm font-medium text-slate-700">Harga Pasaran<input type="number" min="0" className={inputClass} value={productDraft.marketPrice} onChange={(event) => setProductDraft({ ...productDraft, marketPrice: event.target.value })} placeholder="Opsional" /></label>
+                                    <label className="block text-sm font-medium text-slate-700">Modal Awal<input type="number" min="0" className={inputClass} value={productDraft.initialCapital} onChange={(event) => setProductDraft({ ...productDraft, initialCapital: event.target.value })} placeholder="Opsional" /></label>
+                                    <label className="block text-sm font-medium text-slate-700">Jual / Hari<input type="number" min="0" className={inputClass} value={productDraft.dailySalesEstimate} onChange={(event) => setProductDraft({ ...productDraft, dailySalesEstimate: event.target.value })} placeholder="Opsional" /></label>
+                                </div>
+                                <p className="text-xs text-slate-500">Harga pasaran dipakai sebagai patokan. Modal dan penjualan harian digunakan untuk estimasi modal balik.</p>
                             </div>
                         </StepperContent>
 
@@ -379,7 +401,24 @@ export default function Onboarding() {
                             <div className="mx-auto max-w-md space-y-4 text-center">
                                 <Badge>Langkah 5 dari 5</Badge>
                                 <h2 className="text-xl font-bold text-slate-800">Siap Menggunakan Cost Wise</h2>
-                                <div className="rounded-xl border border-slate-200 bg-white/80 p-4 text-left"><p className="font-semibold text-slate-800">{currentProduct?.name}</p><p className="text-sm text-slate-500">{currentRecipes.length} bahan · {currentCosts.length} biaya tambahan</p><div className="mt-3 border-t border-slate-100 pt-3"><span className="text-sm text-slate-500">Estimasi HPP per {currentProduct?.satuan}</span><p className="text-2xl font-bold text-blue-600">{formatCurrency(hpp)}</p></div></div>
+                                <div className="rounded-xl border border-slate-200 bg-white/80 p-4 text-left">
+                                    <p className="font-semibold text-slate-800">{currentProduct?.name}</p>
+                                    <p className="text-sm text-slate-500">{currentRecipes.length} bahan · {currentCosts.length} biaya tambahan</p>
+                                    <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2">
+                                        <div><span className="text-sm text-slate-500">HPP per {currentProduct?.satuan}</span><p className="text-xl font-bold text-blue-600">{formatCurrency(hpp)}</p></div>
+                                        <div><span className="text-sm text-slate-500">Harga jual rekomendasi</span><p className="text-xl font-bold text-emerald-600">{formatCurrency(economics.recommendedPrice)}</p></div>
+                                        <div><span className="text-sm text-slate-500">Harga pasaran</span><p className="text-lg font-semibold text-slate-800">{formatCurrency(currentProduct?.marketPrice ?? 0)}</p></div>
+                                        <div><span className="text-sm text-slate-500">Estimasi laba per {currentProduct?.satuan}</span><p className="text-lg font-semibold text-slate-800">{formatCurrency(economics.profitPerUnit)}</p></div>
+                                    </div>
+                                    <div className="mt-3 rounded-lg bg-blue-50 p-3">
+                                        <p className="text-sm font-semibold text-blue-800">
+                                            {economics.breakEvenDays === null
+                                                ? "Isi modal awal dan penjualan harian untuk estimasi modal balik."
+                                                : `Estimasi modal balik pada hari ke-${economics.breakEvenDays}.`}
+                                        </p>
+                                        <p className="mt-1 text-xs text-blue-700">Laba setelah modal: {formatCurrency(economics.profitAfterCapitalDay)} / hari · {formatCurrency(economics.profitAfterCapitalWeek)} / minggu · {formatCurrency(economics.profitAfterCapitalMonth)} / bulan.</p>
+                                    </div>
+                                </div>
                             </div>
                         </StepperContent>
                     </StepperPanel>
