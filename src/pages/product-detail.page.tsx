@@ -120,11 +120,11 @@ export default function ProductDetail() {
         hpp === null || !projectionStartDate
             ? null
             : calculateAnnualProfitProjection(
-                  economics.profitPerDay,
-                  totalInitialInvestment,
-                  projectionStartDate,
-                  projectionInterval,
-              );
+                economics.profitPerDay,
+                totalInitialInvestment,
+                projectionStartDate,
+                projectionInterval,
+            );
     const projectionIntervalLabel = {
         daily: "Hari",
         weekly: "Minggu",
@@ -135,10 +135,10 @@ export default function ProductDetail() {
         : null;
     const firstProjectionMonth = projectionStart
         ? new Date(
-              projectionStart.getFullYear(),
-              projectionStart.getMonth(),
-              1,
-          )
+            projectionStart.getFullYear(),
+            projectionStart.getMonth(),
+            1,
+        )
         : null;
     const lastProjectionDate =
         annualProjection?.points[annualProjection.points.length - 1]?.date;
@@ -151,13 +151,13 @@ export default function ProductDetail() {
     const canShowPreviousMonth =
         firstProjectionMonth !== null &&
         calendarMonthIndex >
-            firstProjectionMonth.getFullYear() * 12 +
-                firstProjectionMonth.getMonth();
+        firstProjectionMonth.getFullYear() * 12 +
+        firstProjectionMonth.getMonth();
     const canShowNextMonth =
         lastProjectionMonth !== null &&
         calendarMonthIndex <
-            lastProjectionMonth.getFullYear() * 12 +
-                lastProjectionMonth.getMonth();
+        lastProjectionMonth.getFullYear() * 12 +
+        lastProjectionMonth.getMonth();
     const calendarMonthStart = new Date(
         calendarMonth.getFullYear(),
         calendarMonth.getMonth(),
@@ -268,42 +268,42 @@ export default function ProductDetail() {
                             Isi estimasi penjualan harian lebih dari 0 untuk menghitung HPP dan rekomendasi harga.
                         </p>
                     ) : (
-                    <>
-                    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                        <div className="rounded-lg bg-slate-50 p-4">
-                            <span className="text-xs text-slate-500">HPP per {product.satuan}</span>
-                            <p className="mt-1 text-lg font-bold text-slate-900">{formatCurrency(hpp)}</p>
-                        </div>
-                        <div className="rounded-lg bg-emerald-50 p-4">
-                            <span className="text-xs text-emerald-600">Harga Jual Rekomendasi / Batch</span>
-                            <p className="mt-1 text-lg font-bold text-emerald-700">{formatCurrency(economics.recommendedPricePerBatch)}</p>
-                            <p className="text-xs text-slate-500">{formatCurrency(economics.recommendedPrice)} per {product.satuan}</p>
-                        </div>
-                        {hasMarketPrice && (
-                            <div className="rounded-lg bg-slate-50 p-4">
-                                <span className="text-xs text-slate-600">Margin jika dijual di Harga Pasar</span>
-                                <p className={`mt-1 text-lg font-bold ${(economics.marketMarginPercent ?? 0) < 0 ? "text-red-700" : "text-slate-800"}`}>
-                                    {economics.marketMarginPercent?.toFixed(1) ?? "0.0"}%
-                                </p>
-                                <p className="text-xs text-slate-500">
-                                    Laba/rugi pasar: {formatCurrency(economics.marketProfitPerBatch ?? 0)} / batch
-                                </p>
+                        <>
+                            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                                <div className="rounded-lg bg-slate-50 p-4">
+                                    <span className="text-xs text-slate-500">HPP per {product.satuan}</span>
+                                    <p className="mt-1 text-lg font-bold text-slate-900">{formatCurrency(hpp)}</p>
+                                </div>
+                                <div className="rounded-lg bg-emerald-50 p-4">
+                                    <span className="text-xs text-emerald-600">Harga Jual Rekomendasi / Batch</span>
+                                    <p className="mt-1 text-lg font-bold text-emerald-700">{formatCurrency(economics.recommendedPricePerBatch)}</p>
+                                    <p className="text-xs text-slate-500">{formatCurrency(economics.recommendedPrice)} per {product.satuan}</p>
+                                </div>
+                                {hasMarketPrice && (
+                                    <div className="rounded-lg bg-slate-50 p-4">
+                                        <span className="text-xs text-slate-600">Margin jika dijual di Harga Pasar</span>
+                                        <p className={`mt-1 text-lg font-bold ${(economics.marketMarginPercent ?? 0) < 0 ? "text-red-700" : "text-slate-800"}`}>
+                                            {economics.marketMarginPercent?.toFixed(1) ?? "0.0"}%
+                                        </p>
+                                        <p className="text-xs text-slate-500">
+                                            Laba/rugi pasar: {formatCurrency(economics.marketProfitPerBatch ?? 0)} / batch
+                                        </p>
+                                    </div>
+                                )}
+                                <div className="rounded-lg bg-blue-50 p-4">
+                                    <span className="text-xs text-blue-600">{economics.profitPerBatch < 0 ? "Estimasi Rugi" : "Estimasi Laba"} / Batch</span>
+                                    <p className={`mt-1 text-lg font-bold ${economics.profitPerBatch < 0 ? "text-red-700" : "text-blue-700"}`}>{formatCurrency(economics.profitPerBatch)}</p>
+                                    <p className="text-xs text-slate-500">{formatCurrency(economics.profitPerUnit)} per {product.satuan}</p>
+                                </div>
+                                <div className="rounded-lg bg-amber-50 p-4">
+                                    <span className="text-xs text-amber-600">Tambahan dari HPP</span>
+                                    <p className="mt-1 text-lg font-bold text-amber-700">{economics.recommendedMarkupPercent.toFixed(0)}%</p>
+                                </div>
                             </div>
-                        )}
-                        <div className="rounded-lg bg-blue-50 p-4">
-                            <span className="text-xs text-blue-600">{economics.profitPerBatch < 0 ? "Estimasi Rugi" : "Estimasi Laba"} / Batch</span>
-                            <p className={`mt-1 text-lg font-bold ${economics.profitPerBatch < 0 ? "text-red-700" : "text-blue-700"}`}>{formatCurrency(economics.profitPerBatch)}</p>
-                            <p className="text-xs text-slate-500">{formatCurrency(economics.profitPerUnit)} per {product.satuan}</p>
-                        </div>
-                        <div className="rounded-lg bg-amber-50 p-4">
-                            <span className="text-xs text-amber-600">Tambahan dari HPP</span>
-                            <p className="mt-1 text-lg font-bold text-amber-700">{economics.recommendedMarkupPercent.toFixed(0)}%</p>
-                        </div>
-                    </div>
-                    <p className="mt-3 text-xs text-slate-500">
-                        Harga rekomendasi per batch dihitung dari harga rekomendasi per unit × jumlah hasil batch.
-                    </p>
-                    </>
+                            <p className="mt-3 text-xs text-slate-500">
+                                Harga rekomendasi per batch dihitung dari harga rekomendasi per unit × jumlah hasil batch.
+                            </p>
+                        </>
                     )}
                 </section>
 
@@ -331,10 +331,10 @@ export default function ProductDetail() {
                                 {economics.breakEvenDays !== null
                                     ? `Hari ke-${economics.breakEvenDays}`
                                     : economics.breakEvenStatus === "no-investment"
-                                      ? "Tidak ada dana awal"
-                                      : economics.breakEvenStatus === "missing-sales"
-                                        ? "Isi estimasi penjualan"
-                                        : "Laba belum positif"}
+                                        ? "Tidak ada dana awal"
+                                        : economics.breakEvenStatus === "missing-sales"
+                                            ? "Isi estimasi penjualan"
+                                            : "Laba belum positif"}
                             </p>
                         </div>
                         <div className="rounded-lg bg-slate-50 p-4">
@@ -347,26 +347,26 @@ export default function ProductDetail() {
                             </div>
                         ) : (
                             <>
-                        <div className="rounded-lg bg-slate-50 p-4">
-                            <span className="text-xs text-slate-500">Omzet Estimasi / Hari</span>
-                            <p className="mt-1 text-lg font-bold text-slate-900">{formatCurrency(economics.revenuePerDay)}</p>
-                        </div>
-                        <div className="rounded-lg bg-slate-50 p-4">
-                            <span className="text-xs text-slate-500">Biaya Produksi Estimasi / Hari</span>
-                            <p className="mt-1 text-lg font-bold text-slate-900">{formatCurrency(economics.productionCostPerDay)}</p>
-                        </div>
-                        <div className="rounded-lg bg-emerald-50 p-4">
-                            <span className="text-xs text-emerald-600">Proyeksi Laba / Hari</span>
-                            <p className={`mt-1 text-lg font-bold ${economics.profitPerDay < 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(economics.profitPerDay)}</p>
-                        </div>
-                        <div className="rounded-lg bg-emerald-50 p-4">
-                            <span className="text-xs text-emerald-600">Proyeksi Laba / Minggu</span>
-                            <p className={`mt-1 text-lg font-bold ${economics.profitPerWeek < 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(economics.profitPerWeek)}</p>
-                        </div>
-                        <div className="rounded-lg bg-emerald-50 p-4 sm:col-span-2 lg:col-span-1">
-                            <span className="text-xs text-emerald-600">Proyeksi Laba / Bulan</span>
-                            <p className={`mt-1 text-lg font-bold ${economics.profitPerMonth < 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(economics.profitPerMonth)}</p>
-                        </div>
+                                <div className="rounded-lg bg-slate-50 p-4">
+                                    <span className="text-xs text-slate-500">Omzet Estimasi / Hari</span>
+                                    <p className="mt-1 text-lg font-bold text-slate-900">{formatCurrency(economics.revenuePerDay)}</p>
+                                </div>
+                                <div className="rounded-lg bg-slate-50 p-4">
+                                    <span className="text-xs text-slate-500">Biaya Produksi Estimasi / Hari</span>
+                                    <p className="mt-1 text-lg font-bold text-slate-900">{formatCurrency(economics.productionCostPerDay)}</p>
+                                </div>
+                                <div className="rounded-lg bg-emerald-50 p-4">
+                                    <span className="text-xs text-emerald-600">Proyeksi Laba / Hari</span>
+                                    <p className={`mt-1 text-lg font-bold ${economics.profitPerDay < 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(economics.profitPerDay)}</p>
+                                </div>
+                                <div className="rounded-lg bg-emerald-50 p-4">
+                                    <span className="text-xs text-emerald-600">Proyeksi Laba / Minggu</span>
+                                    <p className={`mt-1 text-lg font-bold ${economics.profitPerWeek < 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(economics.profitPerWeek)}</p>
+                                </div>
+                                <div className="rounded-lg bg-emerald-50 p-4 sm:col-span-2 lg:col-span-1">
+                                    <span className="text-xs text-emerald-600">Proyeksi Laba / Bulan</span>
+                                    <p className={`mt-1 text-lg font-bold ${economics.profitPerMonth < 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(economics.profitPerMonth)}</p>
+                                </div>
                             </>
                         )}
                     </div>
@@ -388,272 +388,270 @@ export default function ProductDetail() {
                             </div>
                         </div>
                     </div>}
-                {hpp !== null && (
-                    <div className="mt-6 border-t border-slate-100 pt-5">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                            <div>
-                                <h2 className="text-lg font-semibold text-slate-900">Proyeksi Laba/Rugi 1 Tahun</h2>
-                                <p className="mt-1 text-sm text-slate-500">
-                                    Pilih tanggal mulai dan interval untuk melihat perkembangan proyeksi; modal awal dikurangkan satu kali.
-                                </p>
+                    {hpp !== null && (
+                        <div className="mt-6 border-t border-slate-100 pt-5">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                <div>
+                                    <h2 className="text-lg font-semibold text-slate-900">Proyeksi Laba/Rugi 1 Tahun</h2>
+                                    <p className="mt-1 text-sm text-slate-500">
+                                        Pilih tanggal mulai dan interval untuk melihat perkembangan proyeksi modal awal dikurangkan satu kali.
+                                    </p>
+                                </div>
                             </div>
-                        </div>
-                        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                            <label className="block text-sm font-medium text-slate-700">
-                                Tanggal mulai
-                                <input
-                                    type="date"
-                                    value={projectionStartDate}
-                                    onChange={(event) => {
-                                        const value = event.target.value;
-                                        setProjectionStartDate(value);
-                                        if (value) {
-                                            const [year, month] = value
-                                                .split("-")
-                                                .map(Number);
-                                            setCalendarMonth(
-                                                new Date(year, month - 1, 1),
-                                            );
-                                        }
-                                    }}
-                                    className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                                />
-                            </label>
-                            <div
-                                className="flex flex-wrap gap-2"
-                                role="group"
-                                aria-label="Interval proyeksi"
-                            >
-                                {(
-                                    [
-                                        ["daily", "Per hari"],
-                                        ["weekly", "Per minggu"],
-                                        ["monthly", "Per bulan"],
-                                    ] as const
-                                ).map(([interval, label]) => (
-                                    <button
-                                        key={interval}
-                                        type="button"
-                                        aria-pressed={projectionInterval === interval}
-                                        onClick={() =>
-                                            setProjectionInterval(interval)
-                                        }
-                                        className={`rounded-lg px-3 py-2 text-sm font-medium ${
-                                            projectionInterval === interval
+                            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                                <label className="block text-sm font-medium text-slate-700">
+                                    Tanggal mulai
+                                    <input
+                                        type="date"
+                                        value={projectionStartDate}
+                                        onChange={(event) => {
+                                            const value = event.target.value;
+                                            setProjectionStartDate(value);
+                                            if (value) {
+                                                const [year, month] = value
+                                                    .split("-")
+                                                    .map(Number);
+                                                setCalendarMonth(
+                                                    new Date(year, month - 1, 1),
+                                                );
+                                            }
+                                        }}
+                                        className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                                    />
+                                </label>
+                                <div
+                                    className="flex flex-wrap gap-2"
+                                    role="group"
+                                    aria-label="Interval proyeksi"
+                                >
+                                    {(
+                                        [
+                                            ["daily", "Per hari"],
+                                            ["weekly", "Per minggu"],
+                                            ["monthly", "Per bulan"],
+                                        ] as const
+                                    ).map(([interval, label]) => (
+                                        <button
+                                            key={interval}
+                                            type="button"
+                                            aria-pressed={projectionInterval === interval}
+                                            onClick={() =>
+                                                setProjectionInterval(interval)
+                                            }
+                                            className={`rounded-lg px-3 py-2 text-sm font-medium ${projectionInterval === interval
                                                 ? "bg-blue-600 text-white"
                                                 : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                                        }`}
-                                    >
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                        {annualProjection && (
-                            <div className="mt-5">
-                                <div className="flex items-center justify-between gap-3">
-                                    <button
-                                        type="button"
-                                        aria-label="Bulan sebelumnya"
-                                        disabled={!canShowPreviousMonth}
-                                        onClick={() =>
-                                            setCalendarMonth(
-                                                new Date(
-                                                    calendarMonth.getFullYear(),
-                                                    calendarMonth.getMonth() - 1,
-                                                    1,
-                                                ),
-                                            )
-                                        }
-                                        className="rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
-                                    >
-                                        Sebelumnya
-                                    </button>
-                                    <h3 className="font-semibold capitalize text-slate-900">
-                                        <CalendarDays className="mr-2 inline size-4" />
-                                        {calendarMonthLabel}
-                                    </h3>
-                                    <button
-                                        type="button"
-                                        aria-label="Bulan berikutnya"
-                                        disabled={!canShowNextMonth}
-                                        onClick={() =>
-                                            setCalendarMonth(
-                                                new Date(
-                                                    calendarMonth.getFullYear(),
-                                                    calendarMonth.getMonth() + 1,
-                                                    1,
-                                                ),
-                                            )
-                                        }
-                                        className="rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
-                                    >
-                                        Berikutnya
-                                    </button>
+                                                }`}
+                                        >
+                                            {label}
+                                        </button>
+                                    ))}
                                 </div>
-                                <div className="mt-3 grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200">
-                                    {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map(
-                                        (weekday) => (
-                                            <div
-                                                key={weekday}
-                                                className="bg-slate-50 py-2 text-center text-xs font-semibold text-slate-600"
-                                            >
-                                                {weekday}
-                                            </div>
-                                        ),
-                                    )}
-                                    {calendarCells.map((day, index) => {
-                                        if (day === null) {
+                            </div>
+                            {annualProjection && (
+                                <div className="mt-5">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <button
+                                            type="button"
+                                            aria-label="Bulan sebelumnya"
+                                            disabled={!canShowPreviousMonth}
+                                            onClick={() =>
+                                                setCalendarMonth(
+                                                    new Date(
+                                                        calendarMonth.getFullYear(),
+                                                        calendarMonth.getMonth() - 1,
+                                                        1,
+                                                    ),
+                                                )
+                                            }
+                                            className="rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+                                        >
+                                            Sebelumnya
+                                        </button>
+                                        <h3 className="font-semibold capitalize text-slate-900">
+                                            <CalendarDays className="mr-2 inline size-4" />
+                                            {calendarMonthLabel}
+                                        </h3>
+                                        <button
+                                            type="button"
+                                            aria-label="Bulan berikutnya"
+                                            disabled={!canShowNextMonth}
+                                            onClick={() =>
+                                                setCalendarMonth(
+                                                    new Date(
+                                                        calendarMonth.getFullYear(),
+                                                        calendarMonth.getMonth() + 1,
+                                                        1,
+                                                    ),
+                                                )
+                                            }
+                                            className="rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+                                        >
+                                            Berikutnya
+                                        </button>
+                                    </div>
+                                    <div className="mt-3 grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200">
+                                        {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map(
+                                            (weekday) => (
+                                                <div
+                                                    key={weekday}
+                                                    className="bg-slate-50 py-2 text-center text-xs font-semibold text-slate-600"
+                                                >
+                                                    {weekday}
+                                                </div>
+                                            ),
+                                        )}
+                                        {calendarCells.map((day, index) => {
+                                            if (day === null) {
+                                                return (
+                                                    <div
+                                                        key={`empty-${index}`}
+                                                        className="min-h-20 bg-white sm:min-h-24"
+                                                    />
+                                                );
+                                            }
+                                            const date = new Date(
+                                                calendarMonth.getFullYear(),
+                                                calendarMonth.getMonth(),
+                                                day,
+                                            );
+                                            const dateKey = toDateKey(date);
+                                            const event = annualProjection.points.find(
+                                                (point) =>
+                                                    point.startDate <= dateKey &&
+                                                    point.date >= dateKey,
+                                            );
+                                            const showEventLabel =
+                                                event !== undefined &&
+                                                (event.startDate === dateKey ||
+                                                    (day === 1 &&
+                                                        event.startDate < dateKey));
+                                            const eventTone =
+                                                event === undefined
+                                                    ? "bg-white"
+                                                    : event.netProfitAfterCapital < 0
+                                                        ? "bg-red-50"
+                                                        : event.periodNumber % 2 === 0
+                                                            ? "bg-emerald-100"
+                                                            : "bg-emerald-50";
                                             return (
                                                 <div
-                                                    key={`empty-${index}`}
-                                                    className="min-h-20 bg-white sm:min-h-24"
-                                                />
-                                            );
-                                        }
-                                        const date = new Date(
-                                            calendarMonth.getFullYear(),
-                                            calendarMonth.getMonth(),
-                                            day,
-                                        );
-                                        const dateKey = toDateKey(date);
-                                        const event = annualProjection.points.find(
-                                            (point) =>
-                                                point.startDate <= dateKey &&
-                                                point.date >= dateKey,
-                                        );
-                                        const showEventLabel =
-                                            event !== undefined &&
-                                            (event.startDate === dateKey ||
-                                                (day === 1 &&
-                                                    event.startDate < dateKey));
-                                        const eventTone =
-                                            event === undefined
-                                                ? "bg-white"
-                                                : event.netProfitAfterCapital < 0
-                                                  ? "bg-red-50"
-                                                  : event.periodNumber % 2 === 0
-                                                    ? "bg-emerald-100"
-                                                    : "bg-emerald-50";
-                                        return (
-                                            <div
-                                                key={dateKey}
-                                                className={`min-h-20 p-1 sm:min-h-24 sm:p-2 ${eventTone}`}
-                                                title={
-                                                    event
-                                                        ? `${event.tooltipLabel}: ${formatCurrency(event.netProfitAfterCapital)}`
-                                                        : undefined
-                                                }
-                                            >
-                                                <span className="text-xs font-medium text-slate-700">
-                                                    {day}
-                                                </span>
-                                                {event && showEventLabel ? (
-                                                    <div className="mt-1 rounded px-1 py-1 text-[10px] leading-tight text-slate-800 sm:text-xs">
-                                                        <p className="truncate font-semibold">
-                                                            {formatCompactCurrency(event.netProfitAfterCapital)}
-                                                        </p>
-                                                        {event.roiPercent !== null && (
-                                                            <p className="truncate">
-                                                                ROI {event.roiPercent.toFixed(1)}%
+                                                    key={dateKey}
+                                                    className={`min-h-20 p-1 sm:min-h-24 sm:p-2 ${eventTone}`}
+                                                    title={
+                                                        event
+                                                            ? `${event.tooltipLabel}: ${formatCurrency(event.netProfitAfterCapital)}`
+                                                            : undefined
+                                                    }
+                                                >
+                                                    <span className="text-xs font-medium text-slate-700">
+                                                        {day}
+                                                    </span>
+                                                    {event && showEventLabel ? (
+                                                        <div className="mt-1 rounded px-1 py-1 text-[10px] leading-tight text-slate-800 sm:text-xs">
+                                                            <p className="truncate font-semibold">
+                                                                {formatCompactCurrency(event.netProfitAfterCapital)}
                                                             </p>
-                                                        )}
-                                                    </div>
-                                                ) : event ? (
-                                                    <div
-                                                        className={`mt-2 h-2 rounded-full ${
-                                                            event.netProfitAfterCapital < 0
+                                                            {event.roiPercent !== null && (
+                                                                <p className="truncate">
+                                                                    ROI {event.roiPercent.toFixed(1)}%
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    ) : event ? (
+                                                        <div
+                                                            className={`mt-2 h-2 rounded-full ${event.netProfitAfterCapital < 0
                                                                 ? "bg-red-400"
                                                                 : "bg-emerald-500"
-                                                        }`}
-                                                        aria-hidden="true"
-                                                    />
-                                                ) : null}
-                                            </div>
-                                        );
-                                    })}
+                                                                }`}
+                                                            aria-hidden="true"
+                                                        />
+                                                    ) : null}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                    <p className="mt-2 text-xs text-slate-500">
+                                        Warna kalender membentang sepanjang rentang event; nilai laba/rugi kumulatif tampil di awal rentang.
+                                    </p>
                                 </div>
-                                <p className="mt-2 text-xs text-slate-500">
-                                    Warna kalender membentang sepanjang rentang event; nilai laba/rugi kumulatif tampil di awal rentang.
+                            )}
+                            {!projectionStartDate ? (
+                                <p className="mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
+                                    Pilih tanggal mulai untuk menampilkan proyeksi.
                                 </p>
-                            </div>
-                        )}
-                        {!projectionStartDate ? (
-                            <p className="mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
-                                Pilih tanggal mulai untuk menampilkan proyeksi.
-                            </p>
-                        ) : annualProjection ? (
-                            <>
-                                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                    {annualProjection.peakPoint ? (
-                                        <div className="rounded-lg bg-emerald-50 px-4 py-3 sm:text-right">
-                                            <span className="text-xs text-emerald-700">ROI tertinggi</span>
-                                            <p className="text-lg font-bold text-emerald-800">
-                                                {annualProjection.peakPoint.roiPercent?.toFixed(1)}%
+                            ) : annualProjection ? (
+                                <>
+                                    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                        {annualProjection.peakPoint ? (
+                                            <div className="rounded-lg bg-emerald-50 px-4 py-3 sm:text-right">
+                                                <span className="text-xs text-emerald-700">ROI tertinggi</span>
+                                                <p className="text-lg font-bold text-emerald-800">
+                                                    {annualProjection.peakPoint.roiPercent?.toFixed(1)}%
+                                                </p>
+                                                <p className="text-xs text-emerald-700">
+                                                    {projectionIntervalLabel} ke-{annualProjection.peakPoint.periodNumber}
+                                                </p>
+                                                <p className="text-xs text-emerald-700">
+                                                    {formatCurrency(annualProjection.peakPoint.netProfitAfterCapital)} laba/rugi
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                                                ROI tidak tersedia karena modal awal belum diisi.
                                             </p>
-                                            <p className="text-xs text-emerald-700">
-                                                {projectionIntervalLabel} ke-{annualProjection.peakPoint.periodNumber}
-                                            </p>
-                                            <p className="text-xs text-emerald-700">
-                                                {formatCurrency(annualProjection.peakPoint.netProfitAfterCapital)} laba/rugi
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                                            ROI tidak tersedia karena modal awal belum diisi.
-                                        </p>
-                                    )}
-                                </div>
-                                <div className="mt-5 h-72 w-full">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <LineChart
-                                            data={annualProjection.points}
-                                            margin={{ top: 8, right: 12, left: 8, bottom: 4 }}
-                                        >
-                                            <CartesianGrid strokeDasharray="3 3" />
-                                            <XAxis
-                                                dataKey="label"
-                                                interval="preserveStartEnd"
-                                                minTickGap={18}
-                                                tick={{ fontSize: 12 }}
-                                            />
-                                            <YAxis
-                                                tickFormatter={(value: number) =>
-                                                    formatCompactCurrency(value)
-                                                }
-                                                tick={{ fontSize: 12 }}
-                                                width={84}
-                                            />
-                                            <Tooltip
-                                                formatter={(value) =>
-                                                    formatCurrency(Number(value))
-                                                }
-                                                labelFormatter={(label, payload) =>
-                                                    payload[0]?.payload?.tooltipLabel ??
-                                                    String(label)
-                                                }
-                                            />
-                                            <ReferenceLine y={0} stroke="#64748b" />
-                                            <Line
-                                                type="monotone"
-                                                dataKey="netProfitAfterCapital"
-                                                name="Laba/rugi kumulatif"
-                                                stroke="#059669"
-                                                strokeWidth={3}
-                                                dot={false}
-                                                activeDot={{ r: 5 }}
-                                            />
-                                        </LineChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </>
-                        ) : (
-                            <p className="mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
-                                Tanggal mulai tidak valid.
-                            </p>
-                        )}
-                    </div>
-                )}
+                                        )}
+                                    </div>
+                                    <div className="mt-5 h-72 w-full">
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <LineChart
+                                                data={annualProjection.points}
+                                                margin={{ top: 8, right: 12, left: 8, bottom: 4 }}
+                                            >
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis
+                                                    dataKey="label"
+                                                    interval="preserveStartEnd"
+                                                    minTickGap={18}
+                                                    tick={{ fontSize: 12 }}
+                                                />
+                                                <YAxis
+                                                    tickFormatter={(value: number) =>
+                                                        formatCompactCurrency(value)
+                                                    }
+                                                    tick={{ fontSize: 12 }}
+                                                    width={84}
+                                                />
+                                                <Tooltip
+                                                    formatter={(value) =>
+                                                        formatCurrency(Number(value))
+                                                    }
+                                                    labelFormatter={(label, payload) =>
+                                                        payload[0]?.payload?.tooltipLabel ??
+                                                        String(label)
+                                                    }
+                                                />
+                                                <ReferenceLine y={0} stroke="#64748b" />
+                                                <Line
+                                                    type="monotone"
+                                                    dataKey="netProfitAfterCapital"
+                                                    name="Laba/rugi kumulatif"
+                                                    stroke="#059669"
+                                                    strokeWidth={3}
+                                                    dot={false}
+                                                    activeDot={{ r: 5 }}
+                                                />
+                                            </LineChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                </>
+                            ) : (
+                                <p className="mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
+                                    Tanggal mulai tidak valid.
+                                </p>
+                            )}
+                        </div>
+                    )}
                 </section>
 
                 <div className="grid gap-6 lg:grid-cols-2">
