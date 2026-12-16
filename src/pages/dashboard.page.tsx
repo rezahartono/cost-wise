@@ -99,9 +99,12 @@ export default function Dashboard() {
         [additionalCosts, materials, products, recipes],
     );
 
-    const averageHpp = summaries.length
-        ? summaries.reduce((total, item) => total + item.hpp, 0) / summaries.length
-        : 0;
+    const validHpps = summaries
+        .map((item) => item.hpp)
+        .filter((hpp): hpp is number => hpp !== null);
+    const averageHpp = validHpps.length
+        ? validHpps.reduce((total, hpp) => total + hpp, 0) / validHpps.length
+        : null;
     const isLoading = productLoading || costingLoading;
 
     const handleAddProduct = () => {
@@ -153,7 +156,9 @@ export default function Dashboard() {
                             <Calculator className="size-5 text-emerald-500" />
                         </div>
                         <p className="mt-3 text-2xl font-bold text-slate-900">
-                            {formatCurrency(averageHpp)}
+                            {averageHpp === null
+                                ? "Belum tersedia"
+                                : formatCurrency(averageHpp)}
                         </p>
                     </div>
                     <div className="rounded-xl border border-slate-200 bg-white p-5">
