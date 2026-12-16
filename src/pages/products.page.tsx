@@ -15,6 +15,7 @@ import { useProductStore } from "@/stores/product.store";
 import { useCostingStore } from "@/stores/costing.store";
 import { excelService } from "@/services/excel.service";
 import type { Product } from "@/models/product.model";
+import type { AdditionalCostCategory } from "@/models/costing.model";
 import { Button } from "@/components/ui/button";
 
 const inputClass =
@@ -69,7 +70,11 @@ export default function Products() {
     const [editingMaterialId, setEditingMaterialId] = useState<number | null>(null);
     const [recipeMaterialId, setRecipeMaterialId] = useState<number | null>(null);
     const [recipeQuantity, setRecipeQuantity] = useState("1");
-    const [costDraft, setCostDraft] = useState({ name: "", amount: "" });
+    const [costDraft, setCostDraft] = useState<{
+        name: string;
+        amount: string;
+        category: AdditionalCostCategory;
+    }>({ name: "", amount: "", category: "perBatch" });
     const [editingCostId, setEditingCostId] = useState<number | null>(null);
     const [isImporting, setIsImporting] = useState(false);
     const excelInputRef = useRef<HTMLInputElement>(null);
@@ -93,7 +98,7 @@ export default function Products() {
         setEditingMaterialId(null);
         setRecipeMaterialId(null);
         setRecipeQuantity("1");
-        setCostDraft({ name: "", amount: "" });
+        setCostDraft({ name: "", amount: "", category: "perBatch" });
         setEditingCostId(null);
         setError("");
         setIsFormOpen(false);
@@ -124,6 +129,8 @@ export default function Products() {
     const currentCosts = editingId === null
         ? []
         : additionalCosts.filter((cost) => cost.productId === editingId);
+    const currentInitialCosts = currentCosts.filter((cost) => cost.category === "initial");
+    const currentBatchCosts = currentCosts.filter((cost) => cost.category !== "initial");
 
     const handleSaveMaterial = async () => {
         setError("");
@@ -185,13 +192,14 @@ export default function Products() {
         const data = {
             name: costDraft.name.trim(),
             amount: Number(costDraft.amount),
+            category: costDraft.category,
         };
         if (editingCostId === null) {
             await addAdditionalCost({ id: Date.now(), productId: editingId, ...data });
         } else {
             await updateAdditionalCost(editingCostId, data);
         }
-        setCostDraft({ name: "", amount: "" });
+        setCostDraft({ name: "", amount: "", category: "perBatch" });
         setEditingCostId(null);
         setIsSaving(false);
     };
@@ -200,13 +208,22 @@ export default function Products() {
         const cost = additionalCosts.find((item) => item.id === id);
         if (!cost) return;
         setEditingCostId(id);
-        setCostDraft({ name: cost.name, amount: String(cost.amount) });
+        setCostDraft({
+            name: cost.name,
+            amount: String(cost.amount),
+            category: cost.category ?? "perBatch",
+        });
     };
 
     const handleSubmit = async () => {
         setError("");
-        if (!draft.name.trim() || Number(draft.outputQuantity) <= 0) {
-            setError("Nama produk dan jumlah hasil wajib diisi.");
+        if (
+            !draft.name.trim() ||
+            Number(draft.outputQuantity) <= 0 ||
+            !Number.isFinite(Number(draft.dailySalesEstimate)) ||
+            Number(draft.dailySalesEstimate) <= 0
+        ) {
+            setError("Nama produk, jumlah hasil, dan estimasi jual harian (> 0) wajib diisi.");
             return;
         }
 
@@ -380,7 +397,7 @@ export default function Products() {
                             </button>
                         </div>
 
-                        <div className="grid gap-4 sm:grid-cols-3">
+                        <div className="grid gap-4 sm:grid-cols-2">
                             <label className="text-sm font-medium text-slate-700">
                                 Nama Produk
                                 <input
@@ -404,7 +421,7 @@ export default function Products() {
                                 />
                             </label>
                             <label className="text-sm font-medium text-slate-700">
-                                Jumlah Hasil
+                                Jumlah Hasil / Batch
                                 <input
                                     type="number"
                                     min="1"
@@ -416,7 +433,7 @@ export default function Products() {
                                 />
                             </label>
                             <label className="text-sm font-medium text-slate-700">
-                                Harga Pasaran (patokan)
+                                Harga Pasaran per {draft.satuan}
                                 <input
                                     type="number"
                                     min="0"
@@ -428,33 +445,46 @@ export default function Products() {
                                     placeholder="Opsional"
                                 />
                             </label>
-                            <label className="text-sm font-medium text-slate-700">
-                                Modal Awal
-                                <input
-                                    type="number"
-                                    min="0"
-                                    className={`${inputClass} mt-1.5`}
-                                    value={draft.initialCapital}
-                                    onChange={(event) =>
-                                        setDraft({ ...draft, initialCapital: event.target.value })
-                                    }
-                                    placeholder="Opsional"
-                                />
-                            </label>
-                            <label className="text-sm font-medium text-slate-700">
-                                Estimasi Jual / Hari
-                                <input
-                                    type="number"
-                                    min="0"
-                                    className={`${inputClass} mt-1.5`}
-                                    value={draft.dailySalesEstimate}
-                                    onChange={(event) =>
-                                        setDraft({ ...draft, dailySalesEstimate: event.target.value })
-                                    }
-                                    placeholder="Opsional"
-                                />
-                            </label>
                         </div>
+
+                        <section className="mt-5 space-y-3 rounded-lg border border-amber-200 bg-amber-50/60 p-4">
+                            <div>
+                                <h3 className="font-semibold text-slate-900">Data Awal & Dana</h3>
+                                <p className="mt-1 text-xs text-slate-500">
+                                    Data ini terpisah dari biaya produksi per batch dan tidak masuk ke perhitungan HPP.
+                                </p>
+                            </div>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <label className="text-sm font-medium text-slate-700">
+                                    Dana / Modal Awal
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        className={`${inputClass} mt-1.5`}
+                                        value={draft.initialCapital}
+                                        onChange={(event) =>
+                                            setDraft({ ...draft, initialCapital: event.target.value })
+                                        }
+                                        placeholder="Opsional"
+                                    />
+                                </label>
+                                <label className="text-sm font-medium text-slate-700">
+                                    Estimasi Jual / Hari (wajib, &gt; 0)
+                                    <input
+                                        type="number"
+                                        min="0.01"
+                                        step="any"
+                                        required
+                                        className={`${inputClass} mt-1.5`}
+                                        value={draft.dailySalesEstimate}
+                                        onChange={(event) =>
+                                            setDraft({ ...draft, dailySalesEstimate: event.target.value })
+                                        }
+                                        placeholder="Contoh: 10"
+                                    />
+                                </label>
+                            </div>
+                        </section>
 
                         {editingId !== null && (
                             <div className="mt-6 grid gap-5 lg:grid-cols-2">
@@ -509,7 +539,7 @@ export default function Products() {
 
                                 <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                                     <h3 className="font-semibold text-slate-900">Resep Produk</h3>
-                                    <p className="mt-1 text-xs text-slate-500">Pilih bahan dan jumlah penggunaan.</p>
+                                    <p className="mt-1 text-xs text-slate-500">Pilih bahan dan jumlah yang digunakan untuk satu batch.</p>
                                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                                         <select
                                             className={inputClass}
@@ -553,8 +583,21 @@ export default function Products() {
 
                                 <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 lg:col-span-2">
                                     <h3 className="font-semibold text-slate-900">Biaya Tambahan</h3>
-                                    <p className="mt-1 text-xs text-slate-500">Tambah atau edit biaya listrik, gas, kemasan, dan lainnya.</p>
-                                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                    <p className="mt-1 text-xs text-slate-500">Pisahkan biaya satu kali dari biaya yang berulang pada setiap batch.</p>
+                                    <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                                        <select
+                                            className={inputClass}
+                                            value={costDraft.category}
+                                            onChange={(event) =>
+                                                setCostDraft({
+                                                    ...costDraft,
+                                                    category: event.target.value === "initial" ? "initial" : "perBatch",
+                                                })
+                                            }
+                                        >
+                                            <option value="initial">Dana Awal (satu kali)</option>
+                                            <option value="perBatch">Biaya per Batch</option>
+                                        </select>
                                         <input
                                             className={inputClass}
                                             value={costDraft.name}
@@ -567,25 +610,47 @@ export default function Products() {
                                             className={inputClass}
                                             value={costDraft.amount}
                                             onChange={(event) => setCostDraft({ ...costDraft, amount: event.target.value })}
-                                            placeholder="Jumlah"
+                                            placeholder={costDraft.category === "initial" ? "Jumlah biaya satu kali" : "Total biaya per batch"}
                                         />
                                     </div>
                                     <Button type="button" variant="outline" className="mt-3" onClick={handleSaveCost} disabled={isSaving}>
                                         {editingCostId === null ? "Tambah Biaya" : "Simpan Biaya"}
                                     </Button>
-                                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                                        {currentCosts.map((cost) => (
-                                            <div key={cost.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm">
-                                                <div>
-                                                    <p className="font-medium text-slate-800">{cost.name}</p>
-                                                    <p className="text-xs text-slate-500">{formatCurrency(cost.amount)}</p>
+                                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                                        <div className="space-y-2">
+                                            <h4 className="text-sm font-semibold text-slate-800">Dana Awal (satu kali)</h4>
+                                            {currentInitialCosts.length === 0 ? (
+                                                <p className="text-xs text-slate-500">Belum ada biaya dana awal.</p>
+                                            ) : currentInitialCosts.map((cost) => (
+                                                <div key={cost.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm">
+                                                    <div>
+                                                        <p className="font-medium text-slate-800">{cost.name}</p>
+                                                        <p className="text-xs text-slate-500">{formatCurrency(cost.amount)}</p>
+                                                    </div>
+                                                    <div className="flex gap-1">
+                                                        <Button type="button" variant="ghost" size="sm" onClick={() => handleEditCost(cost.id)}>Edit</Button>
+                                                        <Button type="button" variant="ghost" size="sm" onClick={() => void deleteAdditionalCost(cost.id)}>Hapus</Button>
+                                                    </div>
                                                 </div>
-                                                <div className="flex gap-1">
-                                                    <Button type="button" variant="ghost" size="sm" onClick={() => handleEditCost(cost.id)}>Edit</Button>
-                                                    <Button type="button" variant="ghost" size="sm" onClick={() => void deleteAdditionalCost(cost.id)}>Hapus</Button>
+                                            ))}
+                                        </div>
+                                        <div className="space-y-2">
+                                            <h4 className="text-sm font-semibold text-slate-800">Biaya per Batch</h4>
+                                            {currentBatchCosts.length === 0 ? (
+                                                <p className="text-xs text-slate-500">Belum ada biaya per batch.</p>
+                                            ) : currentBatchCosts.map((cost) => (
+                                                <div key={cost.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm">
+                                                    <div>
+                                                        <p className="font-medium text-slate-800">{cost.name}</p>
+                                                        <p className="text-xs text-slate-500">{formatCurrency(cost.amount)}</p>
+                                                    </div>
+                                                    <div className="flex gap-1">
+                                                        <Button type="button" variant="ghost" size="sm" onClick={() => handleEditCost(cost.id)}>Edit</Button>
+                                                        <Button type="button" variant="ghost" size="sm" onClick={() => void deleteAdditionalCost(cost.id)}>Hapus</Button>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        ))}
+                                            ))}
+                                        </div>
                                     </div>
                                 </section>
                             </div>

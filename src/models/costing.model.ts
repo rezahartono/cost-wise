@@ -12,9 +12,12 @@ export interface Recipe {
   quantity: number;
 }
 
+export type AdditionalCostCategory = "initial" | "perBatch";
+
 export interface AdditionalCost {
   id: number;
   productId: number;
   name: string;
   amount: number;
+  category: AdditionalCostCategory;
 }

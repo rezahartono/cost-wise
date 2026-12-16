@@ -12,6 +12,11 @@ import { useProductStore } from "@/stores/product.store";
 import { useCostingStore } from "@/stores/costing.store";
 import { useOnboardingStore } from "@/stores/onboarding.store";
 import { Button } from "@/components/ui/button";
+import {
+    calculateProductEconomics,
+    calculateHpp,
+    DEFAULT_MARKUP_PERCENT,
+} from "@/lib/costing";
 
 const formatCurrency = (value: number) =>
     new Intl.NumberFormat("id-ID", {
@@ -48,30 +53,47 @@ export default function Dashboard() {
                 const productCosts = additionalCosts.filter(
                     (cost) => cost.productId === product.id,
                 );
+                const productInitialCosts = productCosts.filter(
+                    (cost) => cost.category === "initial",
+                );
+                const productBatchCosts = productCosts.filter(
+                    (cost) => cost.category !== "initial",
+                );
                 const materialCost = productRecipes.reduce((total, recipe) => {
                     const material = materials.find(
                         (item) => item.id === recipe.materialId,
                     );
                     return total + (material?.pricePerUnit ?? 0) * recipe.quantity;
                 }, 0);
-                const additionalCost = productCosts.reduce(
+                const additionalCost = productBatchCosts.reduce(
                     (total, cost) => total + cost.amount,
                     0,
                 );
-                const hpp =
-                    product.outputQuantity > 0
-                        ? (materialCost + additionalCost) / product.outputQuantity
-                        : 0;
-                const recommendedPrice = hpp / (1 - 0.3);
+                const initialAdditionalCost = productInitialCosts.reduce(
+                    (total, cost) => total + cost.amount,
+                    0,
+                );
+                const hpp = calculateHpp(
+                    materialCost + additionalCost,
+                    product.dailySalesEstimate ?? 0,
+                );
+                const economics = calculateProductEconomics({
+                    hpp: hpp ?? 0,
+                    outputQuantity: product.outputQuantity,
+                    markupPercent: DEFAULT_MARKUP_PERCENT,
+                    marketPrice: product.marketPrice,
+                });
 
                 return {
                     product,
                     materialCost,
                     additionalCost,
+                    initialAdditionalCost,
                     hpp,
-                    recommendedPrice,
+                    economics,
                     recipeCount: productRecipes.length,
-                    costCount: productCosts.length,
+                    costCount: productBatchCosts.length,
+                    initialCostCount: productInitialCosts.length,
                 };
             }),
         [additionalCosts, materials, products, recipes],
@@ -161,7 +183,7 @@ export default function Dashboard() {
                 ) : (
                     <section className="space-y-4">
                         <h2 className="text-lg font-semibold text-slate-900">Produk Anda</h2>
-                        {summaries.map(({ product, materialCost, additionalCost, hpp, recommendedPrice, recipeCount, costCount }) => (
+                        {summaries.map(({ product, materialCost, additionalCost, initialAdditionalCost, hpp, economics, recipeCount, costCount, initialCostCount }) => (
                             <article
                                 key={product.id}
                                 className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
@@ -176,35 +198,64 @@ export default function Dashboard() {
                                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                         <div className="rounded-lg bg-blue-50 px-4 py-3 text-left sm:text-right">
                                             <span className="text-xs text-blue-600">HPP per {product.satuan}</span>
-                                            <p className="text-xl font-bold text-blue-700">{formatCurrency(hpp)}</p>
+                                            <p className="text-xl font-bold text-blue-700">{hpp === null ? "Belum tersedia" : formatCurrency(hpp)}</p>
                                         </div>
                                         <div className="rounded-lg bg-emerald-50 px-4 py-3 text-left sm:text-right">
-                                            <span className="text-xs text-emerald-600">Harga Jual (margin 30%)</span>
-                                            <p className="text-xl font-bold text-emerald-700">{formatCurrency(recommendedPrice)}</p>
+                                            <span className="text-xs text-emerald-600">Harga Jual Rekomendasi / Batch</span>
+                                            {hpp === null ? (
+                                                <p className="text-sm text-slate-600">Isi estimasi jual harian (&gt; 0) untuk menghitung.</p>
+                                            ) : (
+                                                <>
+                                                    <p className="text-xl font-bold text-emerald-700">{formatCurrency(economics.recommendedPricePerBatch)}</p>
+                                                    <p className="text-xs text-slate-500">{formatCurrency(economics.recommendedPrice)} per {product.satuan}</p>
+                                                    <p className="text-xs text-emerald-700">
+                                                        Tambahan {economics.recommendedMarkupPercent.toFixed(0)}% dari HPP
+                                                    </p>
+                                                    {(product.marketPrice ?? 0) > 0 && (
+                                                        <p className="text-xs text-slate-500">
+                                                            Pembanding pasar: {formatCurrency(product.marketPrice ?? 0)} / {product.satuan}
+                                                            {economics.marketMarginPercent !== null && ` · margin pasar ${economics.marketMarginPercent.toFixed(1)}%`}
+                                                        </p>
+                                                    )}
+                                                </>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="mt-5 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3">
+                                <div className="mt-5 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-5">
                                     <div>
-                                        <span className="text-xs text-slate-500">Biaya Bahan</span>
+                                        <span className="text-xs text-slate-500">Biaya Bahan / Batch</span>
                                         <p className="mt-1 font-semibold text-slate-800">
                                             {formatCurrency(materialCost)}
                                         </p>
                                         <p className="text-xs text-slate-400">{recipeCount} bahan dalam resep</p>
                                     </div>
                                     <div>
-                                        <span className="text-xs text-slate-500">Biaya Tambahan</span>
+                                        <span className="text-xs text-slate-500">Biaya Tambahan / Batch</span>
                                         <p className="mt-1 font-semibold text-slate-800">
                                             {formatCurrency(additionalCost)}
                                         </p>
                                         <p className="text-xs text-slate-400">{costCount} biaya tambahan</p>
                                     </div>
                                     <div>
-                                        <span className="text-xs text-slate-500">Total Biaya Produksi</span>
+                                        <span className="text-xs text-slate-500">Total Biaya / Batch</span>
                                         <p className="mt-1 font-semibold text-slate-800">
                                             {formatCurrency(materialCost + additionalCost)}
                                         </p>
+                                    </div>
+                                    <div>
+                                        <span className="text-xs text-slate-500">Dana / Modal Awal</span>
+                                        <p className="mt-1 font-semibold text-slate-800">
+                                            {formatCurrency(product.initialCapital ?? 0)}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <span className="text-xs text-slate-500">Biaya Dana Awal (satu kali)</span>
+                                        <p className="mt-1 font-semibold text-slate-800">
+                                            {formatCurrency(initialAdditionalCost)}
+                                        </p>
+                                        <p className="text-xs text-slate-400">{initialCostCount} rincian · sudah termasuk dalam modal awal</p>
                                     </div>
                                 </div>
                             </article>

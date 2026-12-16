@@ -3,6 +3,7 @@ import {
   dataRepository,
   type CostWiseData,
 } from "@/repositories/data.repository";
+import type { AdditionalCostCategory } from "@/models/costing.model";
 
 const SHEETS = {
   products: "Products",
@@ -46,6 +47,16 @@ function parseString(value: unknown, field: string): string {
     throw new Error(`Nilai "${field}" wajib diisi.`);
   }
   return value.trim();
+}
+
+function parseAdditionalCostCategory(value: unknown): AdditionalCostCategory {
+  if (value === "" || value === undefined || value === null || value === "perBatch") {
+    return "perBatch";
+  }
+  if (value === "initial") {
+    return "initial";
+  }
+  throw new Error('Nilai "category" biaya tambahan tidak valid.');
 }
 
 const createWorkbook = (rowsBySheet: Record<string, unknown[][]>) => {
@@ -93,7 +104,7 @@ export const excelService = {
       [SHEETS.products]: [["id", "name", "satuan", "outputQuantity", "marketPrice", "initialCapital", "dailySalesEstimate"]],
       [SHEETS.materials]: [["id", "name", "unit", "pricePerUnit"]],
       [SHEETS.recipes]: [["id", "productId", "materialId", "quantity"]],
-      [SHEETS.additionalCosts]: [["id", "productId", "name", "amount"]],
+      [SHEETS.additionalCosts]: [["id", "productId", "name", "amount", "category"]],
     });
 
     return XLSX.write(workbook, {
@@ -144,6 +155,7 @@ export const excelService = {
       productId: parseNumber(row.productId, "Additional cost productId"),
       name: parseString(row.name, "Additional cost name"),
       amount: parseNumber(row.amount, "Additional cost amount"),
+      category: parseAdditionalCostCategory(row.category),
     }));
 
     const productIds = new Set(products.map((item) => item.id));

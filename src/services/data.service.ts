@@ -48,7 +48,10 @@ function isAdditionalCost(value: unknown): boolean {
     isNumber(item.id) &&
     isNumber(item.productId) &&
     isString(item.name) &&
-    isNumber(item.amount)
+    isNumber(item.amount) &&
+    (item.category === undefined ||
+      item.category === "initial" ||
+      item.category === "perBatch")
   );
 }
 
@@ -77,7 +80,17 @@ function parseData(value: unknown): CostWiseData {
     throw new Error("Data backup memiliki struktur yang tidak valid.");
   }
 
-  return data as unknown as CostWiseData;
+  const additionalCosts = (data.additionalCosts as Record<string, unknown>[]).map(
+    (item) => ({
+      ...item,
+      category: item.category ?? "perBatch",
+    }),
+  );
+
+  return {
+    ...data,
+    additionalCosts,
+  } as unknown as CostWiseData;
 }
 
 export const dataService = {

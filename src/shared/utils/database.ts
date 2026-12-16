@@ -26,6 +26,22 @@ export class Database extends Dexie {
       recipes: "++id, productId, materialId, quantity",
       additionalCosts: "++id, productId, name, amount",
     });
+    this.version(4)
+      .stores({
+        products:
+          "++id, name, satuan, outputQuantity, marketPrice, initialCapital, dailySalesEstimate",
+        materials: "++id, name, unit, pricePerUnit",
+        recipes: "++id, productId, materialId, quantity",
+        additionalCosts: "++id, productId, name, amount, category",
+      })
+      .upgrade((transaction) =>
+        transaction
+          .table("additionalCosts")
+          .toCollection()
+          .modify((cost: AdditionalCost) => {
+            if (!cost.category) cost.category = "perBatch";
+          }),
+      );
   }
 }
 
